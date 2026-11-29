@@ -81,6 +81,15 @@ export function ArtistLink({ artist, children }: { artist: ArtistRef; children?:
   );
 }
 
+/** A short link to an artist's page, beside what another app says about them. */
+export function CreditsLink({ artist }: { artist: ArtistRef }) {
+  return (
+    <Link className="dx-credits-link" href={entityHref({ kind: "artist", id: artist.id })} prefetch={false} aria-label={`${artist.name} in the credits`}>
+      In the credits →
+    </Link>
+  );
+}
+
 /** An artist as a portrait, for the places that introduce people. */
 export function ArtistCard({ artist }: { artist: ArtistRef }) {
   return (

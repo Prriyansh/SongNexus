@@ -46,17 +46,19 @@ export type Visit = { id: string; name: string; note: string; photo: string | nu
 const photoOf = (value: unknown) =>
   typeof value === "string" && value.startsWith("https://upload.wikimedia.org/") ? value : null;
 
+/** A stored artist, or null when what is stored isn't one. */
+export function visitOf(value: unknown): Visit | null {
+  const id = fieldOf(value, "id");
+  const name = text(fieldOf(value, "name"));
+  return isId(id) && name !== "" ? { id, name, note: text(fieldOf(value, "note")), photo: photoOf(fieldOf(value, "photo")) } : null;
+}
+
 /** A stored list of artists, each once, at most `max`. */
 export function artistsIn(raw: string | null, max: number): Visit[] {
   const seen = new Set<string>();
   return listOf(parse(raw))
-    .map((v) => ({
-      id: fieldOf(v, "id"),
-      name: text(fieldOf(v, "name")),
-      note: text(fieldOf(v, "note")),
-      photo: photoOf(fieldOf(v, "photo")),
-    }))
-    .filter((v): v is Visit => isId(v.id) && v.name !== "" && !seen.has(v.id) && !!seen.add(v.id))
+    .map(visitOf)
+    .filter((v): v is Visit => v !== null && !seen.has(v.id) && !!seen.add(v.id))
     .slice(0, max);
 }
 

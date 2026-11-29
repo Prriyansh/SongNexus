@@ -1,6 +1,72 @@
 // Discover's newer features, used as people use them: Stories, Ask, For you, the games, Library,
 // Friend paths, You and Around You, plus what a deployment shows of itself.
+import AxeBuilder from "@axe-core/playwright";
+import { deflateRawSync } from "node:zlib";
 import { ABBA, expect, KENDRICK, seen, TAYLOR, test } from "./page.mjs";
+
+/** A zip file as music apps hand people their data: each file deflated. */
+function zipOf(files) {
+  const locals = [];
+  const central = [];
+  let offset = 0;
+  for (const [name, data] of files) {
+    const raw = Buffer.from(data);
+    const packed = deflateRawSync(raw);
+    const title = Buffer.from(name);
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(8, 8);
+    local.writeUInt32LE(packed.length, 18);
+    local.writeUInt32LE(raw.length, 22);
+    local.writeUInt16LE(title.length, 26);
+    locals.push(local, title, packed);
+    const entry = Buffer.alloc(46);
+    entry.writeUInt32LE(0x02014b50, 0);
+    entry.writeUInt16LE(8, 10);
+    entry.writeUInt32LE(packed.length, 20);
+    entry.writeUInt32LE(raw.length, 24);
+    entry.writeUInt16LE(title.length, 28);
+    entry.writeUInt32LE(offset, 42);
+    central.push(entry, title);
+    offset += 30 + title.length + packed.length;
+  }
+  const directory = Buffer.concat(central);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(files.length, 8);
+  end.writeUInt16LE(files.length, 10);
+  end.writeUInt32LE(directory.length, 12);
+  end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locals, directory, end]);
+}
+
+/** Spotify's account data, as its zip holds it: plays of each artist, the first of each too short to count. */
+function spotifyData() {
+  const plays = [];
+  for (const [artist, count] of [["Taylor Swift", 12], ["Kendrick Lamar", 8], ["SZA", 5], ["A band no one knows", 3]])
+    for (let i = 0; i < count; i++)
+      plays.push({ endTime: "2025-0" + (1 + (i % 9)) + "-1" + (i % 9) + " 20:00", artistName: artist, trackName: "Song " + i, msPlayed: i === 0 ? 9000 : 200000 });
+  return zipOf([
+    ["Spotify Account Data/StreamingHistory_music_0.json", JSON.stringify(plays)],
+    ["Spotify Account Data/Userdata.json", JSON.stringify({ username: "someone" })],
+  ]);
+}
+
+/** A Google Takeout of YouTube history: two plays in YouTube Music, one other video. */
+function takeout() {
+  return zipOf([
+    [
+      "Takeout/YouTube and YouTube Music/history/watch-history.json",
+      JSON.stringify([
+        { header: "YouTube Music", title: "Watched Not Like Us", subtitles: [{ name: "Kendrick Lamar - Topic" }], time: "2025-10-01T10:00:00Z" },
+        { header: "YouTube Music", title: "Watched Dancing Queen", subtitles: [{ name: "ABBA - Topic" }], time: "2025-10-02T10:00:00Z" },
+        { header: "YouTube", title: "Watched a cat", subtitles: [{ name: "Cats" }], time: "2025-10-03T10:00:00Z" },
+      ]),
+    ],
+  ]);
+}
+
+const APPLE_DAILY = 'Country,Date Played,Play Count,Track Description\nUS,20250103,4,"Taylor Swift - Anti-Hero"\nUS,20250104,2,ABBA - Waterloo\n';
 
 /** Saves About Me favourites in this browser, as the app does. */
 async function favour(page, ...artists) {
@@ -130,10 +196,49 @@ test.describe("Games", () => {
 test.describe("Library and Friend paths", () => {
   test("Library checks a username before connecting it", async ({ page }) => {
     await page.goto("/discover/library");
-    await page.getByLabel("Service", { exact: true }).selectOption("deezer");
-    await page.getByLabel("Connect a service by its public username").fill("not-a-number");
+    await page.getByRole("button", { name: /^Deezer/ }).click();
+    await expect(page).toHaveURL(/app=deezer$/);
+    await page.getByLabel(/Deezer profile number/).fill("not-a-number");
     await page.getByRole("button", { name: "Connect", exact: true }).click();
     await expect(page.getByText("That isn’t a Deezer username.")).toBeVisible();
+  });
+
+  test("Library imports Spotify, YouTube Music and Apple Music data files and puts them together", async ({ page }) => {
+    await page.goto("/discover/library?app=spotify");
+    await page.getByLabel("Choose your Spotify file").setInputFiles({ name: "my_spotify_data.zip", mimeType: "application/zip", buffer: spotifyData() });
+    await expect(page.getByText("Added 4 artists, 3 of them in this catalog.")).toBeVisible();
+    await page.getByRole("button", { name: /^YouTube Music/ }).click();
+    await page.getByLabel("Choose your YouTube Music file").setInputFiles({ name: "takeout-20251101.zip", mimeType: "application/zip", buffer: takeout() });
+    await expect(page.getByText("Added 2 artists, 2 of them in this catalog.")).toBeVisible();
+    await page.getByRole("button", { name: /^Apple Music/ }).click();
+    await page
+      .getByLabel("Choose your Apple Music file")
+      .setInputFiles({ name: "Apple Music - Play History Daily Tracks.csv", mimeType: "text/csv", buffer: Buffer.from(APPLE_DAILY) });
+    await expect(page.getByText("Added 2 artists, 2 of them in this catalog.")).toBeVisible();
+
+    await expect(page.getByLabel("Spotify import")).toContainText("Spotify · streaming history");
+    await expect(page.getByLabel("Spotify import")).toContainText("A band no one knows");
+    await expect(page.getByLabel("YouTube Music import")).toContainText("2 plays");
+    const together = page.getByLabel("Your music, together");
+    await expect(together).toContainText("5 artists from 3 sources; 4 in this catalog.");
+    await expect(together.getByRole("link", { name: /Kendrick Lamar/ })).toContainText("YouTube Music file · Spotify file");
+    await expect(page.getByRole("heading", { name: "The people between them" })).toBeVisible();
+    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+    expect(violations.map((v) => v.id + ": " + v.nodes[0].html)).toEqual([]);
+
+    await page.reload();
+    await expect(page.getByRole("button", { name: /^Spotify/ })).toContainText("Imported");
+    await page.getByLabel("Spotify import").getByRole("button", { name: "Remove" }).click();
+    await expect(page.getByLabel("Spotify import")).toHaveCount(0);
+    await expect(together).toContainText("3 artists from 2 sources");
+  });
+
+  test("Library says what it couldn't read", async ({ page }) => {
+    await page.goto("/discover/library?app=others");
+    await page.getByLabel("Choose your playlist file").setInputFiles({ name: "notes.csv", mimeType: "text/csv", buffer: Buffer.from("Title,Album\nA,B\n") });
+    await expect(page.locator(".dx-drop").getByRole("alert")).toHaveText("No listening found in that file. Check it’s the file from the steps above.");
+    await page.getByLabel("Choose your playlist file").setInputFiles({ name: "broken.zip", mimeType: "application/zip", buffer: Buffer.from("not a zip") });
+    await expect(page.locator(".dx-drop").getByRole("alert")).toHaveText("That isn’t a zip file Song Nexus can read.");
   });
 
   test("Your Nexus shows how favourites hang together", async ({ page }) => {

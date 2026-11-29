@@ -2,6 +2,7 @@
 // whether settings are there, never their values. Server only.
 import { aiEnabled } from "@/discover/lib/ai-ask";
 import { authConfig } from "@/discover/lib/auth";
+import { musicConfig } from "@/discover/lib/music-apps";
 import { graph } from "@/discover/lib/server";
 import { store } from "@/discover/lib/store";
 import { songCompareUrl } from "./sound";
@@ -20,7 +21,11 @@ export function healthOf(env: Env) {
   const production = env.NODE_ENV === "production";
   const storage = storageOf(env);
   const accounts = authConfig(env) !== null;
+  const music = musicConfig(env);
   const problems: string[] = [];
+  if (env.SPOTIFY_CLIENT_ID?.trim() && !music.spotify)
+    problems.push("SPOTIFY_CLIENT_ID isn’t a Spotify client ID (32 letters and digits), so Spotify sign-in is off.");
+  if (env.YOUTUBE_CONNECT === "1" && !music.youtube) problems.push("YOUTUBE_CONNECT is on, but GOOGLE_CLIENT_ID is missing, so YouTube sign-in is off.");
   if (env.GOOGLE_CLIENT_ID?.trim() && !accounts)
     problems.push("GOOGLE_CLIENT_ID is set, but SESSION_SECRET is missing or shorter than 32 characters, so sign-in is off.");
   if (production && storage === "none")
@@ -39,6 +44,8 @@ export function healthOf(env: Env) {
       accounts: accounts && storage !== "none",
       aroundYou: storage !== "none",
       aiSearch: aiEnabled(env),
+      spotifySignIn: music.spotify !== null,
+      youtubeSignIn: music.youtube !== null,
       lastFm: Boolean(env.LASTFM_API_KEY?.trim()),
       genius: Boolean(env.GENIUS_ACCESS_TOKEN?.trim()),
       discogsToken: Boolean(env.DISCOGS_TOKEN?.trim()),

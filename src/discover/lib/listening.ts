@@ -90,17 +90,22 @@ export function heardFrom(service: Service, user: string, env: Record<string, st
   return deezer(user, fetchImpl);
 }
 
+/** Names compared without spaces too, so "TaylorSwift", as a channel may write it, is Taylor Swift. */
+const compact = (name: string) => normalize(name).replace(/ /g, "");
+
+/** The catalog's artist with exactly this name (accents, case and spaces aside), if there is one. */
+export function artistNamed(c: Catalog, name: string): ArtistRef | null {
+  const [found] = searchCatalog(c, name, ["artist"], 1);
+  return found && compact(found.name) === compact(name) ? artistRef(c, c.artistAt.get(found.id)!) : null;
+}
+
 /** Each artist heard, with the catalog's artist when there is one by that ID or exact name. */
 export function matchHeard(c: Catalog, heard: Heard[]): Listened[] {
   return heard
     .filter((h) => h.name)
     .slice(0, TOP)
     .map((h) => {
-      let at = h.mbid ? c.artistAt.get(h.mbid.toLowerCase()) : undefined;
-      if (at === undefined) {
-        const [found] = searchCatalog(c, h.name, ["artist"], 1);
-        if (found && normalize(found.name) === normalize(h.name)) at = c.artistAt.get(found.id);
-      }
-      return { name: h.name, plays: h.plays, artist: at === undefined ? null : artistRef(c, at) };
+      const at = h.mbid ? c.artistAt.get(h.mbid.toLowerCase()) : undefined;
+      return { name: h.name, plays: h.plays, artist: at === undefined ? artistNamed(c, h.name) : artistRef(c, at) };
     });
 }

@@ -22,6 +22,8 @@ const PAGES = [
   ["credit check", "/discover/games/credits"],
   ["the missing link", "/discover/games/link"],
   ["library", "/discover/library"],
+  ["a music app in library", "/discover/library?app=spotify"],
+  ["the other music apps", "/discover/library?app=others"],
   ["friend paths", "/discover/friends"],
   ["a friend's link", `/discover/friends?with=${TAYLOR},${KENDRICK}&name=Sam`],
   ["around you", "/discover/around"],

@@ -31,11 +31,15 @@ settings) add more; each page says which sources were checked or what isn't set 
 | `LASTFM_API_KEY` | Last.fm listeners and artists similar to both; Last.fm in Discover's Library | Last.fm is skipped |
 | `KV_REST_API_URL` and `KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`) | Short friend codes when deployed (rooms are stored in Redis for a week), the games' leaderboards, accounts and Around You | In production, Friends falls back to a long link holding the playlist, and leaderboards, accounts and Around You say they aren't set up. In development, all of it lives in memory |
 | `GEMINI_API_KEY` (a free key from [Google AI Studio](https://aistudio.google.com/apikey); optionally `AI_DAILY_LIMIT`, default 200 readings a day, and `GEMINI_MODELS`) | AI search in Discover's Ask on Gemini's free tier: questions the patterns can't read, or with a misspelled name, are read by a free Gemini model, and the catalog still answers. On the free tier Google may use those questions to improve its products; the Ask page says so | Ask reads questions with its patterns only |
+| `SPOTIFY_CLIENT_ID` (a Spotify app's client ID; no secret: sign-in uses PKCE) | "Connect with Spotify" in Discover's Library: your top artists and songs and what you played lately, in a panel of their own. See `docs/alpha-readiness.md` for the app's setup and Spotify's five-person limit | Spotify listening comes in by importing Spotify's data file |
+| `YOUTUBE_CONNECT=1` (with `GOOGLE_CLIENT_ID`, and the YouTube Data API switched on for that Google project) | "Connect YouTube" in Library: the music you liked on YouTube | YouTube Music listening comes in by importing a Google Takeout |
 | `GOOGLE_CLIENT_ID` and `SESSION_SECRET` (32+ random characters) | Sign in with Google on Discover's You page, keeping games, Top 5, hidden artists and services the same in every browser, and joining Around You | Everything is kept in the browser |
 
 The sidebar contains **About Me**, **Connection Web**, **Friends** and **Explore**, then Discover's
 pages: **Discover** (home, For you), **Six Degrees**, **Collaborators**, **Stories**, **Ask**,
-**Games**, **Library**, **Friend paths**, **Around You** and **You** (see `src/discover/CLAUDE.md`). Connection Web
+**Games**, **Library**, **Friend paths**, **Around You** and **You** (see `src/discover/CLAUDE.md`). Library brings in
+your music apps: Spotify, YouTube Music and Apple Music by their data files (zips included, read in the browser),
+Last.fm, ListenBrainz and Deezer by username, and any playlist file, then shows them together. Connection Web
 starts from an artist, a song or your playlist, and maps what's similar: closer means more similar,
 calculated from listening data, and selecting anything says why it's there. Friends puts two playlists on
 one map, joined with a 6-character code, with colors for yours, theirs, what you share and what each of
