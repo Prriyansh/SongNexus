@@ -60,6 +60,8 @@ export function SearchChooser({ type, value, display, displayName, other, label,
     try {
       const recording = await findRecording(item.title, item.artists[0] ?? '');
       if (!recording) { setResolving({ error: `Couldn’t find “${item.title}” on MusicBrainz.` }); return; }
+      // Dataset songs have Spotify ids, so the other side's song is only known once matched.
+      if (recording.id === other) { setResolving({ error: `“${item.title}” is already the other song. Pick a different one.` }); return; }
       setResolving({});
       onChange(recording.id);
       setOpen(false);

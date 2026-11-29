@@ -242,7 +242,16 @@ describe("sound reasons from the Song Compare service", () => {
     const outside = await similarToSong(SONG, { useCache: false, ...sound, fetchImpl: web({ lbSongs: rows, match: () => status(404) }) });
     expect(outside.sources.find((s) => s.source === "Song Compare")).toBeUndefined();
     const down = await similarToSong(SONG, { useCache: false, ...sound, fetchImpl: web({ lbSongs: rows, match: () => status(503) }) });
-    expect(down.sources).toContainEqual({ source: "Song Compare", status: "no-key" });
+    expect(down.sources).toContainEqual({ source: "Song Compare", status: "failed" });
+  });
+
+  it("says the service failed when every comparison breaks, but not for songs it doesn't have", async () => {
+    withSongs();
+    const match = (title: string) => (title === "Two" ? status(404) : { track: { id: title } });
+    const broken = await similarToSong(SONG, { useCache: false, ...sound, fetchImpl: web({ lbSongs: rows, match, compare: status(503) }) });
+    expect(broken.sources).toContainEqual({ source: "Song Compare", status: "failed" });
+    const working = await similarToSong(SONG, { useCache: false, ...sound, fetchImpl: web({ lbSongs: rows, match, compare: { audio: { score: 0.4 } } }) });
+    expect(working.sources).toContainEqual({ source: "Song Compare", status: "ok" });
   });
 
   it("says nothing when the seed has no match, and skips songs without one or with the seed's", async () => {

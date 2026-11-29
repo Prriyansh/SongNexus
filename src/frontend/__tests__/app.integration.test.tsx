@@ -264,6 +264,17 @@ describe('the app frame', () => {
     expect(document.querySelector('footer')).toBeNull();
   });
 
+  it('keeps the open comparison when going back to a page without one', async () => {
+    await render('/compare/songs');
+    await click(button('Friends'));
+    await click(button('About Me'));
+    await act(async () => { window.history.back(); await new Promise(r => setTimeout(r, 30)); });
+    await settle();
+    expect(window.location.pathname).toBe('/friends');
+    await click(button('Explore'));
+    expect(window.location.pathname).toBe('/compare/songs');
+  });
+
   it('closes an open drawer when going back', async () => {
     await render('/compare/artists');
     await click(button('Explore'));

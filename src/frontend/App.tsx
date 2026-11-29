@@ -64,7 +64,8 @@ function App() {
   useEffect(() => {
     const handle = () => {
       const next = parseRoute(window.location.pathname, window.location.search);
-      setRoute((current) => (next.page === 'about' || next.page === 'connections' ? { ...next, comparison: current.comparison } : next));
+      // Pages without a comparison in their address (About, Friends, the Connection Web) keep the one open.
+      setRoute((current) => (next.page === 'explore' ? next : { ...next, comparison: current.comparison }));
       if (next.web) setWeb(next.web);
       setDetail(null);
       setShareOpen(false);

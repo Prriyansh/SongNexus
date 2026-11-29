@@ -12,6 +12,33 @@ def test_norm_text_strips_features_versions_and_accents():
     assert prep.norm_text(None) == ""
 
 
+def test_norm_text_keeps_letters_in_every_script():
+    # Non-Latin titles keep their letters, so two different ones never look the same.
+    assert prep.norm_text("봄날") == "봄날"
+    assert prep.norm_text("夜に駆ける (feat. X)") == "夜に駆ける"
+    assert prep.norm_text("夜に駆ける") != prep.norm_text("群青")
+    # Accents go only from Latin letters; marks that are part of a letter elsewhere stay.
+    assert prep.norm_text("がんばれ") == "がんばれ"
+    assert prep.norm_text("Ça_va!") == "ca va"
+    assert prep.norm_text("?!") == ""
+
+
+def test_load_spotify_keeps_different_songs_whose_titles_are_all_punctuation(tmp_path):
+    cols = prep.AUDIO_COLS
+    rows = [
+        {"track_id": tid, "artists": artist, "album_name": "A", "track_name": title, "popularity": pop, **{c: 0.5 for c in cols}}
+        for tid, artist, title, pop in [
+            ("a", "BTS", "봄날", 80), ("b", "BTS", "작은 것들을 위한 시", 70),
+            ("c", "X", "?", 10), ("d", "Y", "!", 5), ("e", "BTS", "봄날", 1),
+        ]
+    ]
+    path = tmp_path / "spotify.csv"
+    pd.DataFrame(rows).to_csv(path, index=False)
+    df = prep.load_spotify(path)
+    # The two Hangul songs stay apart, the punctuation titles too, and only the true copy goes.
+    assert sorted(df.track_id) == ["a", "b", "c", "d"]
+
+
 def test_artist_variants_split_joint_credits():
     assert set(prep.artist_variants("Sam Smith & Kim Petras")) == {"sam smith kim petras", "sam smith", "kim petras"}
     assert prep.artist_variants(None) == []

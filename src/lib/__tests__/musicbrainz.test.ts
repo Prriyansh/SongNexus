@@ -138,6 +138,7 @@ describe("parseSearchParams", () => {
 describe("parseDetailsParams", () => {
   it("accepts a valid UUID", () => {
     expect(parseDetailsParams(new URLSearchParams(`type=artist&id=${details().id}`))).toEqual(details());
+    expect(parseDetailsParams(new URLSearchParams(`type=artist&id=${details().id.toUpperCase()}`))).toEqual(details());
   });
 
   it("rejects a non-UUID id and bad type", () => {

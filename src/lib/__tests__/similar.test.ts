@@ -77,6 +77,18 @@ describe("songCandidates", () => {
     ], ["Seed Song"], "Seed Artist");
     expect(out.map((s) => s.name)).toEqual(["Other", "Two", "Different"]);
   });
+  it("counts songs from earlier seeds: versions of them once, and toward each artist's limit", () => {
+    const before = songCandidates([song("1", "Kill Bill (feat. Doja Cat)", "SZA", 90), song("2", "Snooze", "SZA", 80)], ["First"], "Seed Artist");
+    const out = songCandidates(
+      [song("3", "Kill Bill", "SZA", 90), song("4", "Saturn", "SZA", 80), song("5", "First - Live", "Q", 70), song("6", "Fresh", "C", 60)],
+      ["Second", "First"],
+      "Seed Artist",
+      before,
+    );
+    // Kill Bill is already there, SZA has two, and the first seed's own song is left out too.
+    expect(out.map((s) => s.name)).toEqual(["Fresh"]);
+    expect(out[0].reasons[0].text).toContain("“Second”");
+  });
   it("scores against the best match, links its art, and says why", () => {
     const [first, second] = songCandidates([song("2", "Other", "A", 80), song("6", "Different", "C", 40)], ["Seed"], "Seed Artist");
     expect(first.similarity).toBe(1);

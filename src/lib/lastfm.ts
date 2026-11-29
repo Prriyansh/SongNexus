@@ -11,6 +11,8 @@ const CACHE_MS = 60 * 60_000;
 const SIMILAR_LIMIT = 100;
 /** Last.fm's error for an id it doesn't know: an answer, not a failure. */
 const NOT_FOUND = 6;
+/** Last.fm's errors for "offline", "temporarily unavailable" and "rate limited": worth another try. */
+const PASSING = new Set([11, 16, 29]);
 
 type Info = { artist?: { url?: string; stats?: { listeners?: string; playcount?: string; plays?: string } }; error?: number; message?: string };
 type Similar = { similarartists?: { artist?: { name?: string; mbid?: string; url?: string }[] }; error?: number; message?: string };
@@ -20,17 +22,19 @@ export const lastFmKey = (env: Record<string, string | undefined> = process.env)
 async function call<T extends { error?: number; message?: string }>(method: string, mbid: string, key: string, extra: string, options: SourceOptions): Promise<T | null> {
   const url = `${BASE}?method=${method}&mbid=${mbid}${extra}&api_key=${encodeURIComponent(key)}&format=json`;
   const data = await withCache(`lastfm:${method}:${mbid}`, CACHE_MS, options.useCache, async () => {
+    let body: T;
     try {
-      return await sourceJson<T>("Last.fm", url, {}, options);
+      body = await sourceJson<T>("Last.fm", url, {}, options);
     } catch (error) {
       // Last.fm answers unknown ids with an HTTP error as well as a code in the body.
       if (error instanceof UpstreamError && error.message.includes("(404)")) return { error: NOT_FOUND } as T;
       throw error;
     }
+    // Any other error in the body is thrown here, so it isn't kept for an hour.
+    if (body.error && body.error !== NOT_FOUND) throw new UpstreamError(`Last.fm error ${body.error}.`, 502, PASSING.has(body.error));
+    return body;
   });
-  if (data.error === NOT_FOUND) return null;
-  if (data.error) throw new UpstreamError(`Last.fm error ${data.error}.`, 502, false);
-  return data;
+  return data.error === NOT_FOUND ? null : data;
 }
 
 export async function lastFmAudience(mbid: string, key: string, options: SourceOptions = {}): Promise<ArtistAudience["lastFm"]> {

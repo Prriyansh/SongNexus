@@ -16,3 +16,7 @@
 - `raw/` (git-ignored) — downloaded datasets and demo CSVs. Never commit these.
 
 Regenerate `processed/` with `prepare_data.py` (see `../README.md`), never by hand.
+
+The committed `processed/` was built before titles in non-Latin scripts kept their letters, when
+most such songs were merged away as copies of one. Matching them works now, but they come back only
+once `processed/` is rebuilt from the raw data.

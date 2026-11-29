@@ -97,6 +97,19 @@ describe('the artist and song pickers', () => {
     expect(document.querySelector('.chooser-popover')).toBeNull();
   });
 
+  it('won’t pick the song already on the other side, found only once it’s matched', async () => {
+    api.searchSoundSongs.mockResolvedValue({ status: 'ok', results: [dataset('sp1', 'vampire')] });
+    const onChange = vi.fn();
+    await show(<SearchChooser type="song" value="" other={vampireDetails.id} label="PICK" onChange={onChange} profile={emptyProfile} />);
+    await open();
+    await type('va');
+    await wait();
+    resolve.findRecording.mockResolvedValueOnce(vampireDetails);
+    await press(named('vampire'));
+    expect(words()).toContain('“vampire” is already the other song. Pick a different one.');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('searches MusicBrainz when the song library is down or fails, and says so', async () => {
     api.searchSoundSongs.mockResolvedValueOnce({ status: 'unavailable' }).mockRejectedValueOnce(new Error('offline'));
     api.searchSongs.mockResolvedValue([killBill]);

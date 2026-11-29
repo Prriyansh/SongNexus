@@ -138,6 +138,10 @@ describe("parseCollaboratorParams", () => {
   it("accepts two different artist ids", () => {
     expect(parseCollaboratorParams(new URLSearchParams({ a: A, b: B }))).toEqual({ a: A, b: B });
   });
+  it("reads ids in either case as MusicBrainz writes them, lower case", () => {
+    expect(parseCollaboratorParams(new URLSearchParams({ a: A.toUpperCase(), b: B }))).toEqual({ a: A, b: B });
+    expect(() => parseCollaboratorParams(new URLSearchParams({ a: A.toUpperCase(), b: A }))).toThrow("Pick two different artists.");
+  });
   it("rejects bad or identical ids", () => {
     expect(() => parseCollaboratorParams(new URLSearchParams({ a: "x", b: B }))).toThrow(ValidationError);
     expect(() => parseCollaboratorParams(new URLSearchParams({ a: A, b: A }))).toThrow("Pick two different artists.");

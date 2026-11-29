@@ -621,12 +621,13 @@ export type CollaboratorParams = { a: string; b: string };
 
 /** Validates the two artist ids for a collaborator comparison. */
 export function parseCollaboratorParams(params: URLSearchParams): CollaboratorParams {
-  const a = (params.get("a") ?? "").trim();
-  const b = (params.get("b") ?? "").trim();
+  // MusicBrainz's ids are lower case; comparing and caching need them that way.
+  const a = (params.get("a") ?? "").trim().toLowerCase();
+  const b = (params.get("b") ?? "").trim().toLowerCase();
   if (!UUID_RE.test(a) || !UUID_RE.test(b)) {
     throw new ValidationError('Query params "a" and "b" must be MusicBrainz artist UUIDs.');
   }
-  if (a.toLowerCase() === b.toLowerCase()) {
+  if (a === b) {
     throw new ValidationError("Pick two different artists.");
   }
   return { a, b };
@@ -635,7 +636,7 @@ export function parseCollaboratorParams(params: URLSearchParams): CollaboratorPa
 /** Validates and normalizes details (lookup) params. */
 export function parseDetailsParams(params: URLSearchParams): DetailsParams {
   const type = parseType(params.get("type"));
-  const id = (params.get("id") ?? "").trim();
+  const id = (params.get("id") ?? "").trim().toLowerCase();
   if (!UUID_RE.test(id)) {
     throw new ValidationError('Query param "id" must be a MusicBrainz UUID.');
   }

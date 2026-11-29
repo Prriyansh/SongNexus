@@ -100,8 +100,13 @@ class Catalog:
         "(feat. …)", "- Remastered" and the like) and, when given, one of the same artists.
         Prefers a version with lyric features, then the most popular. None if not found.
         """
-        rows = self._by_title.get(norm_text(title), [])
+        key = norm_text(title)
+        if not key:                       # punctuation only: it would match every such title
+            return None
+        rows = self._by_title.get(key, [])
         wanted = set(artist_variants(artist)) if artist else set()
+        if artist and not wanted:         # an artist was named, but nothing in it can be compared
+            return None
         if wanted:
             rows = [i for i in rows
                     if wanted & {norm_text(a) for a in str(self.tracks.at[i, "artists"]).split(";")}]

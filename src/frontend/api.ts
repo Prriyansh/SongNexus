@@ -40,7 +40,9 @@ async function getJsonOnce<T>(url: string, signal?: AbortSignal, init?: RequestI
   }
   const body = (await response.json().catch(() => ({}))) as { error?: string; retryable?: boolean; unavailable?: boolean };
   if (!response.ok) {
-    const failure = new ApiError(body.error || `Request failed (${response.status}).`, !body.unavailable && (Boolean(body.retryable) || response.status >= 500));
+    // The server says whether trying again can help; only when it doesn't say, a 5xx may.
+    const retryable = body.unavailable ? false : typeof body.retryable === 'boolean' ? body.retryable : response.status >= 500;
+    const failure = new ApiError(body.error || `Request failed (${response.status}).`, retryable);
     failure.unavailable = Boolean(body.unavailable);
     throw failure;
   }
