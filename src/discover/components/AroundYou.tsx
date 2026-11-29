@@ -112,7 +112,7 @@ function Card({ view, signedIn, waiting, share, leave }: CardProps) {
 // The countries come from the server: browsers name and sort them a little differently.
 export default function AroundYou({ looking, countries }: { looking: string | null; countries: [code: string, name: string][] }) {
   const router = useRouter();
-  const { connected, heard } = useListening();
+  const { connected, heard, imports } = useListening();
   const favourites = favouritesIn(useStored(PROFILE_KEY)).artists;
   const top = topIn(useStored(TOP_KEY)).map((v) => v.id);
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -132,7 +132,7 @@ export default function AroundYou({ looking, countries }: { looking: string | nu
   }, [looking, version]);
 
   const waiting = connected.some((c) => !heard[keyOf(c)]);
-  const mine = () => myArtists(connected, heard, favourites, top).slice(0, SHARED);
+  const mine = () => myArtists(connected, heard, favourites, top, imports).slice(0, SHARED);
   const act = (action: () => Promise<unknown>) => async () => {
     try {
       await action();

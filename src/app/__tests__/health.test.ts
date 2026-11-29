@@ -30,6 +30,8 @@ describe("the health check", () => {
       GENIUS_ACCESS_TOKEN: "genius-secret",
       DISCOGS_TOKEN: "discogs-secret",
       SONG_COMPARE_URL: "https://sound",
+      SPOTIFY_CLIENT_ID: "0123456789abcdef0123456789abcdef",
+      YOUTUBE_CONNECT: "1",
     };
     const health = healthOf(env);
     expect(health).toMatchObject({ ok: true, version: "0123456", environment: "preview", storage: "redis", problems: [] });
@@ -50,6 +52,15 @@ describe("the health check", () => {
     const memory = healthOf({ NODE_ENV: "production", SONG_NEXUS_MEMORY_STORE: "1", GOOGLE_CLIENT_ID: "c", SESSION_SECRET: "s".repeat(32) });
     expect(memory.problems).toEqual(["Memory storage in production: each server instance has its own, and all of it goes on a restart."]);
     expect(memory.features.accounts).toBe(true);
+  });
+
+  it("says when a music sign-in is set up wrong", () => {
+    const wrong = healthOf({ NODE_ENV: "development", SPOTIFY_CLIENT_ID: "not-an-id", YOUTUBE_CONNECT: "1" });
+    expect(wrong.problems).toEqual([
+      "SPOTIFY_CLIENT_ID isn’t a Spotify client ID (32 letters and digits), so Spotify sign-in is off.",
+      "YOUTUBE_CONNECT is on, but GOOGLE_CLIENT_ID is missing, so YouTube sign-in is off.",
+    ]);
+    expect(wrong.features).toMatchObject({ spotifySignIn: false, youtubeSignIn: false });
   });
 
   it("is quiet in development", () => {

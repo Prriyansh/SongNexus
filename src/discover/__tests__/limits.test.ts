@@ -8,6 +8,7 @@ import { POST as answerRoute } from "@/app/api/discover/games/answer/route";
 import { POST as scoreRoute } from "@/app/api/discover/games/score/route";
 import { POST as stepRoute } from "@/app/api/discover/games/step/route";
 import { GET as listeningRoute } from "@/app/api/discover/listening/route";
+import { POST as matchRoute } from "@/app/api/discover/match/route";
 import { GET as nexusRoute } from "@/app/api/discover/nexus/route";
 import { askWithAi, forgetReadings } from "../lib/ai-ask";
 import { SESSION_COOKIE, sessionValue } from "../lib/auth";
@@ -138,6 +139,7 @@ describe("every limited route", () => {
     ["leaving a community", LIMITS.community, () => leaveRoute(request("DELETE", "?id=country:SE"))],
     ["reading listening", LIMITS.listening, () => listeningRoute(request("GET", "?service=listenbrainz&user=rob"))],
     ["Your Nexus", LIMITS.nexus, () => nexusRoute(request("GET", "?artists="))],
+    ["finding artists in the catalog", LIMITS.match, () => matchRoute(request("POST", "/", { names: [] }))],
   ])("refuses %s over its limit", async (_what, limit, call) => {
     await exhaust(limit);
     const response = await call();

@@ -24,6 +24,8 @@ export const LIMITS = {
   community: { name: "community", seconds: HOUR, perAddress: 600, perPerson: 30 },
   /** Calls to ListenBrainz, Last.fm or Deezer. */
   listening: { name: "listening", seconds: HOUR, perAddress: 600 },
+  /** Finding an import's or a sign-in's artists in the catalog. */
+  match: { name: "match", seconds: HOUR, perAddress: 1200 },
   /** Friend paths and Your Nexus: path searches over the whole graph. */
   nexus: { name: "nexus", seconds: HOUR, perAddress: 3000 },
   /** Questions read by AI, inside the day's overall limit. */

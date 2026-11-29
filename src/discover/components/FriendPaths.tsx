@@ -112,12 +112,12 @@ function Compare({ mine, theirs, friend }: { mine: string[]; theirs: string[]; f
 
 /** Friend paths: share your artists as a link; opened with a friend's, how yours and theirs connect. */
 export default function FriendPaths({ theirs, friend }: { theirs: ArtistRef[]; friend: string }) {
-  const { connected, heard } = useListening();
+  const { connected, heard, imports } = useListening();
   const favourites = favouritesIn(useStored(PROFILE_KEY)).artists;
   const top = topIn(useStored(TOP_KEY)).map((v) => v.id);
   const [name, setName] = useState("");
   const waiting = connected.some((c) => !heard[keyOf(c)]);
-  const mine = myArtists(connected, heard, favourites, top).slice(0, FRIEND_SIDE);
+  const mine = myArtists(connected, heard, favourites, top, imports).slice(0, FRIEND_SIDE);
   if (waiting) return <Skeleton panels={2} />;
   if (!mine.length)
     return (

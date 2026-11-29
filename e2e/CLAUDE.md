@@ -19,11 +19,12 @@ started yourself, start it with that set: `SONG_NEXUS_MEMORY_STORE=1 npx next st
 - `playwright.config.mjs` — a desktop and a phone, and the server they test.
 - `tests/page.mjs` — what every test starts from. Pictures are stand-ins, any other outside request
   fails the test, and so does any error in the console. It waits until a page is interactive.
-- `tests/quality.spec.mjs` — every page, the newer ones too: WCAG A and AA, width, titles and link
+- `tests/quality.spec.mjs` — every page, the newer ones too (and Library with an app opened): WCAG A and AA, width, titles and link
   previews, weight, not found, no scripts, photos that don't load.
 - `tests/journeys.spec.mjs` — search, Six Degrees, Collaborators and the sidebar, as someone uses them.
-- `tests/features.spec.mjs` — Stories, Ask, For you, the games (to the leaderboard), Library, Friend
-  paths, You and Around You as someone uses them; the health check, security headers, and personal
+- `tests/features.spec.mjs` — Stories, Ask, For you, the games (to the leaderboard), Library (a
+  username, and importing a Spotify zip, a YouTube Music Takeout and an Apple Music CSV made in the
+  test, then everything together), Friend paths, You and Around You as someone uses them; the health check, security headers, and personal
   pages kept out of search engines.
 - `tests/tour.spec.mjs` — the walkthrough on a first visit, all the way through both halves of the
   app (every step lit, the menu standing in for the sidebar on a phone), the Tour button, Back, ✕

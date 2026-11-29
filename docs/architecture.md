@@ -120,8 +120,8 @@ layer ([`src/lib/musicbrainz.ts`](../src/lib/musicbrainz.ts)) mitigates this wit
 > in production.
 
 Visitors are limited too. Discover's routes that write or call outside services
-(game steps and scores, sign-in and saves, communities, Library's listening reads,
-Your Nexus, and AI readings in Ask) allow so many requests an hour: per person where
+(game steps and scores, sign-in and saves, communities, Library's listening reads and
+artist matching, Your Nexus, and AI readings in Ask) allow so many requests an hour: per person where
 the route knows who (an account, a game's player), and per network address, with
 IPv6 counted by its /64
 ([`src/discover/lib/limits.ts`](../src/discover/lib/limits.ts)). Past that they answer
@@ -129,6 +129,13 @@ IPv6 counted by its /64
 are shared across instances), and per instance otherwise or while Redis is down or
 slow. AI search also has a daily cap and remembers readings.
 `docs/alpha-readiness.md` lists every limit.
+
+Library's music apps keep listening in the browser. Data files (Spotify's, a Google Takeout,
+Apple's, any playlist) are read there, zips included
+([`src/discover/lib/imports.ts`](../src/discover/lib/imports.ts)); only the artist names go to
+`/api/discover/match` to be found in the catalog, and only each artist's count is kept. Spotify's
+sign-in (PKCE, no server secret) and YouTube's (Google's token client, read-only) call those APIs
+from the browser and show what they return in panels of their own.
 
 ## Hosting
 

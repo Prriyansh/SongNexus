@@ -14,6 +14,8 @@ Everything runs without any of these; each turns something on.
 | `GEMINI_API_KEY` (free, from Google AI Studio) | AI search in Ask | Ask reads questions with its patterns only |
 | `AI_DAILY_LIMIT` (default 200), `GEMINI_MODELS` | The day's AI readings, and which free models to try | The defaults |
 | `LASTFM_API_KEY` | Last.fm in Explore and Library | Last.fm is skipped |
+| `SPOTIFY_CLIENT_ID` | "Connect with Spotify" in Library (see below) | Spotify comes in by its data file only |
+| `YOUTUBE_CONNECT=1`, with `GOOGLE_CLIENT_ID` | "Connect YouTube" in Library: liked music (see below) | YouTube Music comes in by a Takeout only |
 | `GENIUS_ACCESS_TOKEN`, `DISCOGS_TOKEN` | More credits in Explore | Genius is skipped; Discogs runs slower |
 | `SONG_COMPARE_URL` | Sound and lyrics in song comparisons (the `song_compare` project's URL) | Song comparisons say sound and lyrics are unavailable |
 
@@ -21,12 +23,28 @@ For sign-in, the Google OAuth client's **Authorized JavaScript origins** must in
 URL (and `http://localhost:3000` for local use). Never set `SONG_NEXUS_MEMORY_STORE` in Vercel: it
 is for browser tests and one-server demos, and loses data between instances.
 
+Library reads both sign-ins when the site is built, so redeploy after changing them.
+
+**Spotify.** At developer.spotify.com/dashboard, create an app for the Web API with the redirect URIs
+`https://<the deployment's domain>/discover/library` and, for local use,
+`http://127.0.0.1:3000/discover/library` (Spotify refuses `localhost`), and set `SPOTIFY_CLIENT_ID`
+to its client ID. Since February 2026 an app in development mode works only while its owner has
+Spotify Premium, and only for the five people added under User Management; anyone else is told to
+import their data instead. More needs Spotify's extended quota, which it gives organizations, not
+class projects.
+
+**YouTube.** In the Google Cloud project behind `GOOGLE_CLIENT_ID`, switch on the YouTube Data API v3
+and add the `https://www.googleapis.com/auth/youtube.readonly` scope to the OAuth consent screen, then
+set `YOUTUBE_CONNECT=1`. Until Google verifies the app, people see an "unverified app" warning and
+only its test users (up to 100) can connect.
+
 ## 2. Check the deployment
 
 1. Open `/api/health`. `ok` should be `true` and `problems` empty; `features` shows what is on. It
    never shows a secret's value.
 2. Click through: `/discover` (search, today's story), `/discover/stories`, `/discover/ask` (ask
-   "Who produced Umbrella?"), `/discover/games` (play one), `/discover/library`,
+   "Who produced Umbrella?"), `/discover/games` (play one), `/discover/library` (open Spotify, and
+   import a data file),
    `/discover/friends`, `/discover/around`, `/discover/you`, and the app at `/` (Explore, About Me,
    Connection Web, Friends).
 3. With sign-in on: sign in on You, play a game, sign in from another browser, and see the result
@@ -55,6 +73,11 @@ Pull requests to `main` run (`.github/workflows/`):
   takes over 1.5 s, each instance counts for itself, so the games keep working.
 - **Deleted accounts stay deleted**: a deletion is marked first, sessions from before it are signed
   out in every browser, and a save or community join racing the deletion takes itself back.
+- **Music apps**: data files are read in the browser; only artist names reach the server
+  (`/api/discover/match`, 1,200 requests an hour per address), and only each artist's count is kept,
+  in the browser. Spotify and YouTube sign-ins are read in the browser, never stored, and shown in
+  their own panels with links back, as their developer terms ask: their data never feeds Your Nexus,
+  Friend paths, Around You, the games or AI search. Each app's mark is shown unaltered.
 - **AI search** is capped per day, remembers readings, never logs a question, stores nothing on
   Google's side, and the Ask page says that questions it reads go to Google.
 - **Security headers** on every response (no sniffing, no framing by other sites, no camera,
@@ -65,8 +88,12 @@ Pull requests to `main` run (`.github/workflows/`):
 ## 5. Known limits of the alpha
 
 - Discover's catalog is a fixed sample: a missing credit doesn't mean two artists never met.
-- Library reads ListenBrainz, Last.fm and Deezer by public username; Spotify, Apple Music and
-  YouTube Music aren't connected.
+- Spotify's sign-in works for five people at most (development mode). Everyone else imports
+  Spotify's data file, which Spotify takes up to 5 days to prepare (up to 30 for the whole history).
+- Apple Music has no sign-in (MusicKit needs a paid Apple Developer membership), so it comes in
+  by its data file; TIDAL, SoundCloud and Amazon Music come in as playlist files.
+- A data file is the person's own copy of their data, read at their choice and used across Discover
+  like any other listening. If the app ever went commercial, that reading deserves a legal review.
 - Rolling Stone's 500 Greatest Albums is left out on purpose (copyright).
 - On Gemini's free tier, Google may use the questions AI search reads to improve its products.
 - No Content Security Policy yet: Google's sign-in script and the app's inline styles need one

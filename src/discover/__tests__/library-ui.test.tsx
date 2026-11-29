@@ -78,22 +78,20 @@ describe("my artists", () => {
 });
 
 describe("Library", () => {
+  const open = (name: string) => click(all("button.dx-app").find((b) => b.querySelector("strong")!.textContent === name)!);
+
   it("connects a service by username, and refuses names the service couldn't have", async () => {
     handlers["/api/discover/listening"] = () => ({ artists: [] });
     await render(<Library />);
     expect(box.textContent).toContain("add favourites in About Me");
-    await typeInto(find<HTMLInputElement>("#library-user"), "1bad");
-    await act(async () => {
-      const select = find<HTMLSelectElement>("select");
-      select.value = "lastfm";
-      select.dispatchEvent(new Event("change", { bubbles: true }));
-    });
+    await open("Deezer");
+    await typeInto(find<HTMLInputElement>("#user-deezer"), "1bad");
     await submit(find("form"));
-    expect(box.textContent).toContain("That isn’t a Last.fm username.");
-    await typeInto(find<HTMLInputElement>("#library-user"), "rob");
+    expect(box.textContent).toContain("That isn’t a Deezer username.");
+    await typeInto(find<HTMLInputElement>("#user-deezer"), "12");
     await submit(find("form"));
     await settle();
-    expect(connectedIn(localStorage.getItem(SERVICES_KEY))).toEqual([{ service: "lastfm", user: "rob" }]);
+    expect(connectedIn(localStorage.getItem(SERVICES_KEY))).toEqual([{ service: "deezer", user: "12" }]);
     expect(box.textContent).toContain("No listening there yet.");
   });
 
@@ -101,7 +99,8 @@ describe("Library", () => {
     connect(...Array.from({ length: 6 }, (_, i): [string, string] => ["deezer", String(i)]));
     handlers["/api/discover/listening"] = never;
     await render(<Library />);
-    await typeInto(find<HTMLInputElement>("#library-user"), "rob");
+    await open("ListenBrainz");
+    await typeInto(find<HTMLInputElement>("#user-listenbrainz"), "rob");
     await submit(find("form"));
     expect(box.textContent).toContain("You can connect up to 6.");
   });

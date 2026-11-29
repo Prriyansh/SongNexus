@@ -23,10 +23,10 @@ const c = catalog();
 const idOf = (name: string) => searchCatalog(c, name, ["artist"])[0].id;
 
 describe("Library", () => {
-  it("offers to connect a service, before anything is read in the browser", async () => {
+  it("offers every music app, before anything is read in the browser", async () => {
     const text = textOf(await renderPage(LibraryPage()));
-    expect(text).toContain("Connect a service by its public username");
-    expect(text).toContain("ListenBrainz");
+    for (const app of ["Your music apps", "Spotify", "YouTube Music", "Apple Music", "Last.fm", "ListenBrainz", "Deezer", "TIDAL, SoundCloud and more"])
+      expect(text).toContain(app);
     expect(text).toContain("Your Nexus");
   });
 });

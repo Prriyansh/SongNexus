@@ -96,6 +96,9 @@ export type Listened = { name: string; plays: number | null; artist: ArtistRef |
 export const listening = (service: string, user: string, signal?: AbortSignal) =>
   getJson<{ artists: Listened[] }>("listening", { service, user }, signal);
 
+/** The catalog's artist for each name, in the same order: from an import or a sign-in. */
+export const matchArtists = (names: string[]) => send<{ artists: (ArtistRef | null)[] }>("match", "POST", { names });
+
 export type Between = { artist: ArtistRef; with: ArtistRef[] };
 export type Nexus = { artists: ArtistRef[]; linked: { a: ArtistRef; b: ArtistRef; reason: Reason }[]; between: Between[] };
 export type FriendPaths = {

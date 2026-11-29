@@ -17,7 +17,7 @@ and a top bar whose Tour button starts the app-wide walkthrough by sending the s
 | `/discover/ask` | A question in plain words, answered from the credits (`q`) |
 | `/discover/games` | Today's three games, your streak and totals, and the archive |
 | `/discover/games/[game]` | `connect`, `credits` or `link` for a day (`day`, `2026-11-28`; today without it) |
-| `/discover/library` | Listening from ListenBrainz, Last.fm or Deezer, and Your Nexus |
+| `/discover/library` | Your music apps (`app`, `spotify` or another app's ID): Spotify, YouTube Music, Apple Music, Last.fm, ListenBrainz, Deezer and playlist files; your sources, everything together, and Your Nexus |
 | `/discover/friends` | Friend paths: your artists as a link; opened with a friend's (`with`, `name`), the paths between |
 | `/discover/around` | Around You: campus and country charts from members who share (`c`, `campus:wisc.edu` or `country:SE`) |
 | `/discover/you` | Your account (sign in with Google), Top 5, hidden artists, and your data |
@@ -36,7 +36,8 @@ in `games/`: `step` (one Connect step), `answer` (one quiz answer), `score` (a f
 day's leaderboard, the score worked out from its answers) and `board` (a day's leaderboard). Leaderboards
 need Redis (`KV_REST_API_URL`/`TOKEN` or `UPSTASH_REDIS_REST_URL`/`TOKEN`) in production; without it
 they answer 503 and the games still work. `listening` reads a service by public username (Last.fm
-needs `LASTFM_API_KEY`) and `nexus` answers how artists hang together (with `theirs`, the paths to a
+needs `LASTFM_API_KEY`), `match` (POST up to 100 names) finds an import's or a sign-in's artists in
+the catalog, keeping nothing, and `nexus` answers how artists hang together (with `theirs`, the paths to a
 friend's). `account` (who is signed in; DELETE deletes the account), `account/session` (POST signs in
 with Google's ID token, DELETE signs out) and `account/data` (PUT saves synced data) need
 `GOOGLE_CLIENT_ID`, `SESSION_SECRET` (32+ characters) and Redis; without them they answer 503 and
@@ -87,6 +88,16 @@ from its own Google Workspace domain.
   MusicBrainz ID or exact name. `lib/services.ts` — the services and the ones connected in this
   browser (safe for the browser). `lib/nexus.ts` — which artists worked together, the people between
   them, and the shortest paths from one person's artists to another's.
+- Library's music apps. `lib/music-apps.ts` — the apps, how each connects (a sign-in, a data file, a
+  username), the steps to get each app's file, which sign-ins a site has (`SPOTIFY_CLIENT_ID`;
+  `YOUTUBE_CONNECT=1` with `GOOGLE_CLIENT_ID`), and the imports kept in the browser.
+  `lib/imports.ts` — reading data files: Spotify's account data, extended history, library and
+  playlists; Google Takeout's watch history (JSON or web page, YouTube Music plays only); Apple
+  Music's play history and library; any CSV, JSON or text with an artist; counted by artist, the 100
+  most played kept. `lib/zip.ts` — reading inside zips (and zips in zips) with the browser's
+  DecompressionStream. `lib/spotify.ts` — Spotify's PKCE sign-in and its top artists, top songs and
+  recent plays. `lib/youtube.ts` — YouTube likes that are music. `lib/brands.ts` — each app's mark
+  (Simple Icons' copies of the official marks); Spotify's full logo is `public/brands/`.
 - `lib/auth.ts` — checks Google's ID tokens against Google's published keys and keeps a signed,
   HTTP-only session cookie; changes must come from the site itself. Only Google's ID for the person,
   their name, photo and workplace domain are kept, never an email. `lib/accounts.ts` — accounts in
@@ -108,7 +119,10 @@ from its own Google Workspace domain.
   (arrow keys, swipes). `TodayCard`, `ForYouShelf` and `RecentShelf` are the home page's personal
   parts, read in the browser (`useStored`); `RememberVisit` notes each artist page opened.
   `ConnectGame`, `QuizGame`, `Leaderboard` and `GameProgress` (badges and stats) are the games.
-  `Library` and `FriendPaths` read the connected services through `useListening`. `You` is the You
+  `Library` and `FriendPaths` read the connected services and imports through `useListening`.
+  `MusicApps` (the app cards and the app opened), `ImportDrop` (choosing or dropping files),
+  `SpotifyPanel` and `YouTubePanel` (each sign-in and its own panel) and `BrandMark` are Library's
+  music apps. `You` is the You
   page; `AccountSync` (in the shell when sign-in is set up) merges an account's data in and saves
   changes. `AroundYou` is the Around You page. `api.ts` — the
   browser's only calls.
@@ -131,7 +145,11 @@ from the search box.
 `for-you` covers the picks on made-up catalogs and the `for-you` and `today` routes; `home-ui` covers
 what the browser keeps and the home page's personal parts. `games` covers making each day's games,
 checking answers, results, storage and leaderboards; `games-routes`, `games-pages` and `games-ui`
-cover the routes, the pages and playing. `library`, `library-ui` and `library-pages` cover listening,
+cover the routes, the pages and playing. `music-imports` reads every
+kind of data file and zip; `music-apps` covers the apps, the imports kept, Spotify's and YouTube's
+reading and the `match` route; `music-ui` covers the page: choosing apps, importing, the imports
+kept, everything together, and both sign-ins with their panels. `library`, `library-ui` and
+`library-pages` cover listening,
 Your Nexus and Friend paths. `auth` (with real signed tokens from `token.ts`), `accounts`,
 `account-ui` and `account-pages` cover signing in, sessions, syncing and the You page. `communities`, `around-ui` and `around-pages`
 cover Around You.
@@ -157,5 +175,10 @@ Beside them: `e2e/` (a real browser; see its guide) and `scripts/discover/test_e
   without its lyrics). Billboard owns its charts, so only totals per artist are kept, for
   non-commercial use. Rolling Stone's list is left out: its ranks in a public repository would
   republish it.
+- Music apps: a mark is each app's own, unaltered, on a white tile (Spotify allows its green mark
+  only on black or white), never smaller than 22px. What a Spotify or YouTube sign-in returns stays
+  in its own panel, credited and linked back, never stored, and never feeds Your Nexus, Friend
+  paths, Around You, the games or AI search. Data files are the person's own copy of their data and
+  are used like any other listening.
 - Links into the rest of Song Nexus use `AppLink` (a full page load): that app reads the address
   when it starts.

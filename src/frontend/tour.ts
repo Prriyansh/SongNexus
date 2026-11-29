@@ -107,8 +107,8 @@ export const TOUR_STEPS: TourStep[] = [
     path: '/discover',
     target: '.sidebar a[aria-label="Library"]',
     fallback: MENU,
-    title: 'Library and Friend paths',
-    body: 'Connect ListenBrainz, Last.fm or Deezer to see how the artists you play hang together, then the paths to a friend’s.',
+    title: 'Library',
+    body: 'Bring your listening from Spotify, YouTube Music, Apple Music, Last.fm and more, see how the artists you play hang together, then the paths to a friend’s.',
   },
   {
     path: '/discover',
