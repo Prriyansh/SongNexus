@@ -9,9 +9,10 @@ import { bodyOf, dayOf, NO_STORE, refuse } from "../request";
 // Puts a finished game on the day's leaderboard: {game, day, player, name, answers}. The score is
 // worked out here from the answers (a Connect chain, or a quiz's choices), never taken on trust.
 export async function POST(request: Request) {
-  const busy = await tooMany(request, LIMITS.score);
-  if (busy) return busy;
   const body = await bodyOf(request);
+  // Counted per player as well as per address, so one busy network doesn't use up everyone's.
+  const busy = await tooMany(request, LIMITS.score, store(), Date.now(), isPlayer(body?.player) ? (body!.player as string) : undefined);
+  if (busy) return busy;
   const day = dayOf(body?.day);
   const game = typeof body?.game === "string" && isGame(body.game) ? body.game : null;
   if (day === null || !game || !isPlayer(body!.player)) return refuse(400, "That isn’t a game on a day with games.");

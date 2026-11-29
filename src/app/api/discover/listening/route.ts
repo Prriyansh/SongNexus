@@ -22,7 +22,7 @@ export async function GET(request: Request) {
   } catch (error) {
     if (error instanceof ListeningError) return Response.json({ error: error.message }, { status: error.status });
     // Anything else is a reply we didn't expect: logged here, never shown raw.
-    console.error(`[listening] ${service} reply couldn’t be read: ${(error as Error).name}`);
+    console.error(`[listening] ${service} reply couldn’t be read: ${error instanceof Error ? error.name : typeof error}`);
     return Response.json({ error: "That service sent something unexpected. Try again later." }, { status: 502 });
   }
 }

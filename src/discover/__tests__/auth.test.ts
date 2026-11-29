@@ -65,7 +65,9 @@ describe("Google's ID tokens", () => {
 describe("sessions", () => {
   it("are signed and end after a month", () => {
     const value = sessionValue(ADA, SECRET, 0);
-    expect(readSession(value, SECRET, 1000)).toEqual(ADA);
+    // When it started, so one from before a deletion can be told apart.
+    expect(readSession(value, SECRET, 1000)).toEqual({ person: ADA, started: 0 });
+    expect(readSession(sessionValue(ADA, SECRET, 5000), SECRET, 6000)!.started).toBe(5000);
     expect(readSession(value, SECRET, 31 * 86_400_000)).toBeNull();
     expect(readSession(value, "x".repeat(32), 1000)).toBeNull();
     const [data, signature] = value.split(".");

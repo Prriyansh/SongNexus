@@ -17,12 +17,13 @@ import {
   TOP_KEY,
   writeSynced,
 } from "../lib/account-data";
-import { deleteAccount, MAX_SYNCED, readAccount, saveSynced, signedIn } from "../lib/accounts";
-import { forgetKeys, ownerOf, SESSION_COOKIE, sessionValue } from "../lib/auth";
+import { deleteAccount, MAX_SYNCED, outlived, readAccount, saveSynced, signedIn } from "../lib/accounts";
+import { forgetKeys, ownerOf, SESSION_COOKIE, sessionValue, type Session } from "../lib/auth";
+import { join, memberships } from "../lib/communities";
 import { GAMES_KEY } from "../lib/game-info";
 import { SERVICES_KEY } from "../lib/services";
 import { HIDDEN_KEY } from "../lib/stored";
-import { memoryStore, store } from "../lib/store";
+import { memoryStore, store, type Store } from "../lib/store";
 import { CLIENT_ID, googleToken, keyServer } from "./token";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -57,11 +58,16 @@ describe("synced data", () => {
     const local = syncedIn({ hidden: [artist(1)], top: [artist(5)] });
     const saved = syncedIn({ hidden: [artist(2)] });
     // Never synced: what this browser had joins the account.
-    expect(adopt(local, saved, null).hidden.map((a) => a.id)).toEqual([id(1), id(2)]);
+    expect(adopt(local, saved, null, "me").hidden.map((a) => a.id)).toEqual([id(1), id(2)]);
+    expect(adopt(local, null, null, "me").top).toEqual([artist(5)]);
     // Synced before (this account or another): the account's data wins, so removals stick and one
     // person's data never lands in someone else's account.
-    expect(adopt(local, saved, "someone")).toEqual(saved);
-    expect(adopt(local, null, "someone")).toEqual(syncedIn({}));
+    expect(adopt(local, saved, "someone", "me")).toEqual(saved);
+    expect(adopt(local, saved, "me", "me")).toEqual(saved);
+    // Storage holds nothing for the account: this browser keeps what it synced with it, and the
+    // next save puts it back, but never someone else's.
+    expect(adopt(local, null, "me", "me")).toEqual(local);
+    expect(adopt(local, null, "someone", "me")).toEqual(syncedIn({}));
   });
 
   it("takes an account's data into a browser, marks whose it is, and clears it on sign-out", () => {
@@ -106,18 +112,49 @@ describe("synced data", () => {
 });
 
 describe("accounts as stored", () => {
+  const session = (started: number): Session => ({ person: ADA, started });
+
   it("start empty, keep data across sign-ins, and go when deleted", async () => {
     const kept = memoryStore();
     expect(await readAccount(kept, ADA.sub)).toBeNull();
     const first = await signedIn(kept, ADA, 5);
     expect([first.created, first.synced.top]).toEqual([5, []]);
-    await saveSynced(kept, ADA, syncedIn({ top: [artist(1)] }));
+    await saveSynced(kept, session(5), syncedIn({ top: [artist(1)] }));
     const again = await signedIn(kept, { ...ADA, name: "Ada" }, 99);
     expect([again.created, again.person.name, again.synced.top]).toEqual([5, "Ada", [artist(1)]]);
-    await deleteAccount(kept, ADA.sub);
-    expect(await readAccount(kept, ADA.sub)).toBeNull();
+    await join(kept, "country:SE", ADA.sub, [id(1)]);
+    await deleteAccount(kept, ADA.sub, 100);
+    expect([await readAccount(kept, ADA.sub), await memberships(kept, ADA.sub)]).toEqual([null, []]);
     // A browser still signed in elsewhere can't bring it back.
-    expect(await saveSynced(kept, ADA, syncedIn({ top: [artist(1)] }))).toBeNull();
+    expect(await outlived(kept, session(99))).toBe(true);
+    expect(await saveSynced(kept, session(99), syncedIn({ top: [artist(1)] }))).toBeNull();
+    expect(await readAccount(kept, ADA.sub)).toBeNull();
+    // Signing in again afterwards starts afresh.
+    expect(await outlived(kept, session(101))).toBe(false);
+    expect(await saveSynced(kept, session(101), syncedIn({}), 101)).toEqual(syncedIn({}));
+    expect((await readAccount(kept, ADA.sub))!.created).toBe(101);
+  });
+
+  it("make an account again when storage lost it, but never one deleted", async () => {
+    const kept = memoryStore();
+    // Nothing deleted, so a miss (another server's memory, say) is no reason to sign anyone out.
+    expect(await outlived(kept, session(1))).toBe(false);
+    expect(await saveSynced(kept, session(1), syncedIn({ top: [artist(2)] }), 7)).not.toBeNull();
+    expect((await readAccount(kept, ADA.sub))!.synced.top).toEqual([artist(2)]);
+  });
+
+  it("take back a save that a deletion overtook", async () => {
+    const kept = memoryStore();
+    await signedIn(kept, ADA, 1);
+    // The account is deleted just as the save writes.
+    const racing: Store = {
+      ...kept,
+      set: async (key, value, ttl) => {
+        await kept.set(key, value, ttl);
+        if (key === `account:${ADA.sub}`) await deleteAccount(kept, ADA.sub, 50);
+      },
+    };
+    expect(await saveSynced(racing, session(10), syncedIn({ top: [artist(1)] }))).toBeNull();
     expect(await readAccount(kept, ADA.sub)).toBeNull();
   });
 });
@@ -146,6 +183,7 @@ describe("the account routes", () => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     await store()!.del(`account:${ADA.sub}`);
+    await store()!.del(`account-deleted:${ADA.sub}`);
   });
 
   it("say when sign-in isn't set up, or storage isn't", async () => {
@@ -175,8 +213,12 @@ describe("the account routes", () => {
     expect(signed.body.owner).toBe(me.body.owner);
     expect(me.body.owner).not.toContain(ADA.sub);
     expect(ownerOf(ADA.sub, "x".repeat(32))).not.toBe(me.body.owner);
-    // Once the account is gone (deleted elsewhere), the session is signed out.
+    // Storage lost the account: still signed in, with nothing stored for the next save to replace.
     await store()!.del(`account:${ADA.sub}`);
+    const missing = await call(accountRoute, { signedIn: true });
+    expect([missing.body.person.name, missing.body.synced, missing.cookie]).toEqual(["Ada Lovelace", null, null]);
+    // Deleted elsewhere: the session is signed out.
+    await deleteAccount(store()!, ADA.sub);
     const stale = await call(accountRoute, { signedIn: true });
     expect([stale.body, stale.cookie]).toEqual([{ enabled: true, person: null, owner: null, synced: null }, expect.stringContaining("Max-Age=0")]);
   });
@@ -210,8 +252,11 @@ describe("the account routes", () => {
     expect((await call(dataRoute, { method: "PUT", body: "{oops", signedIn: true })).status).toBe(400);
     expect((await call(dataRoute, { method: "PUT", body: "x".repeat(MAX_SYNCED + 1), signedIn: true })).status).toBe(413);
     expect((await call(dataRoute, { method: "PUT", body: "{}", signedIn: true, origin: "https://evil.example" })).status).toBe(403);
-    // A browser still signed in after the account was deleted can't bring it back.
+    // Storage lost it: the save makes it again.
     await store()!.del(`account:${ADA.sub}`);
+    expect((await call(dataRoute, { method: "PUT", body: JSON.stringify(synced), signedIn: true })).status).toBe(200);
+    // A browser still signed in after the account was deleted can't bring it back.
+    await deleteAccount(store()!, ADA.sub);
     const gone = await call(dataRoute, { method: "PUT", body: JSON.stringify(synced), signedIn: true });
     expect([gone.status, gone.cookie]).toEqual([401, expect.stringContaining("Max-Age=0")]);
     expect(await readAccount(store()!, ADA.sub)).toBeNull();

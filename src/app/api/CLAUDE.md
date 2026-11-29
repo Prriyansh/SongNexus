@@ -18,7 +18,7 @@ Thin route handlers over `src/lib`. Each one validates input, calls the lib, and
   - `sound/route.ts` — sound & lyrics comparison of two songs from the song_compare service
   - `sound/search/route.ts` — songs in the sound dataset, for the song pickers
   - `health/route.ts` — what a deployment has switched on and what it is set up wrong for (no
-    secrets); use it to check a release
+    secrets; worked out in `src/lib/health.ts`); use it to check a release
 
 ## Routes
 

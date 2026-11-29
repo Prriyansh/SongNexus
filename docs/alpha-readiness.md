@@ -47,9 +47,14 @@ Pull requests to `main` run (`.github/workflows/`):
 
 ## 4. Safeguards
 
-- **Per-visitor limits** (an hour at a time, `src/discover/lib/limits.ts`): Connect steps and quiz
-  answers 600, scores 30, sign-ins 20, saves 600, joining or leaving communities 30, listening reads
-  60, Your Nexus 300, AI readings 30. Over a limit: 429 with `Retry-After`.
+- **Limits** (an hour at a time, `src/discover/lib/limits.ts`). Per person, where a route knows
+  who: scores 30 per player, saves 600 and community changes 30 per account. Per network address
+  (IPv6 by its /64, so a campus or dorm behind a few addresses still has room): Connect steps and
+  quiz answers 6,000, scores 600, sign-ins 300, saves 6,000, community changes 600, listening reads
+  600, Your Nexus 3,000, AI readings 60. Over a limit: 429 with `Retry-After`. If Redis fails or
+  takes over 1.5 s, each instance counts for itself, so the games keep working.
+- **Deleted accounts stay deleted**: a deletion is marked first, sessions from before it are signed
+  out in every browser, and a save or community join racing the deletion takes itself back.
 - **AI search** is capped per day, remembers readings, never logs a question, stores nothing on
   Google's side, and the Ask page says that questions it reads go to Google.
 - **Security headers** on every response (no sniffing, no framing by other sites, no camera,

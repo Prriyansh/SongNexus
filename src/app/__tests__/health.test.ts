@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/server", async (actual) => ({ ...(await actual<object>()), connection: async () => {} }));
 
-import { GET, healthOf, storageOf } from "../api/health/route";
+import { GET } from "../api/health/route";
+import { healthOf, storageOf } from "@/lib/health";
 
 const REDIS = { KV_REST_API_URL: "https://redis", KV_REST_API_TOKEN: "secret-token" };
 
@@ -55,6 +56,8 @@ describe("the health check", () => {
     const dev = healthOf({ NODE_ENV: "development" });
     expect(dev).toMatchObject({ ok: true, storage: "memory", features: { soundService: true } });
     expect(healthOf({}).environment).toBeNull();
+    // Outside development, only a configured URL counts, as /api/sound sees it.
+    expect(healthOf({ NODE_ENV: "test" }).features.soundService).toBe(false);
   });
 
   it("answers over HTTP without being cached", async () => {

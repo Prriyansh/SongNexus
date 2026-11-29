@@ -77,11 +77,14 @@ export function ownerIn(raw: string | null): string | null {
  * What a browser should hold once signed in. Data from before any sign-in (no owner) joins the
  * account. Data it already synced with an account gives way to the account's: with the same
  * account, so a removal made in another browser stays removed; with another account (a shared
- * computer), so one person's data never lands in someone else's account.
+ * computer), so one person's data never lands in someone else's account. When storage holds nothing
+ * for the account (`saved` null), what this browser synced with it is kept, and the next save puts
+ * it back.
  */
-export function adopt(local: Synced, saved: Synced | null, localOwner: string | null): Synced {
-  const account = saved ?? syncedIn({});
-  return localOwner === null ? mergeSynced(local, account) : account;
+export function adopt(local: Synced, saved: Synced | null, localOwner: string | null, owner: string): Synced {
+  if (localOwner === null) return mergeSynced(local, saved ?? syncedIn({}));
+  if (saved === null) return localOwner === owner ? local : syncedIn({});
+  return saved;
 }
 
 /** Takes an account's data out of this browser, as signing out does. */
@@ -101,7 +104,7 @@ export function takeOver(
 ): Synced {
   const local = syncedFrom(read);
   const localOwner = ownerIn(read(OWNER_KEY));
-  const next = adopt(local, saved, localOwner);
+  const next = adopt(local, saved, localOwner, owner);
   if (!sameSynced(next, local)) writeSynced(next, write);
   if (localOwner !== owner) write(OWNER_KEY, owner);
   return next;

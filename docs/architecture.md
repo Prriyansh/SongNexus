@@ -121,11 +121,14 @@ layer ([`src/lib/musicbrainz.ts`](../src/lib/musicbrainz.ts)) mitigates this wit
 
 Visitors are limited too. Discover's routes that write or call outside services
 (game steps and scores, sign-in and saves, communities, Library's listening reads,
-Your Nexus, and AI readings in Ask) allow each address so many requests an hour
-([`src/discover/lib/limits.ts`](../src/discover/lib/limits.ts)) and answer 429 with
-`Retry-After` past that. The counts live in Redis when it is configured (so they
-are shared across instances), and per instance otherwise. AI search also has a
-daily cap and remembers readings. `docs/alpha-readiness.md` lists every limit.
+Your Nexus, and AI readings in Ask) allow so many requests an hour: per person where
+the route knows who (an account, a game's player), and per network address, with
+IPv6 counted by its /64
+([`src/discover/lib/limits.ts`](../src/discover/lib/limits.ts)). Past that they answer
+429 with `Retry-After`. The counts live in Redis when it is configured (so they
+are shared across instances), and per instance otherwise or while Redis is down or
+slow. AI search also has a daily cap and remembers readings.
+`docs/alpha-readiness.md` lists every limit.
 
 ## Hosting
 
