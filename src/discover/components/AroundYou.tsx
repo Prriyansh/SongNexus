@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { communities, community, joinCommunity, leaveCommunity, type CommunityView } from "../api";
 import { topIn, TOP_KEY } from "../lib/account-data";
-import { aroundHref, COUNTRIES } from "../lib/places";
+import { aroundHref } from "../lib/places";
 import { favouritesIn, PROFILE_KEY } from "../lib/stored";
 import { ArtistLink, plural, Section, Skeleton } from "./parts";
 import ShareButton from "./ShareButton";
@@ -64,11 +64,13 @@ function Chart({ view }: { view: CommunityView }) {
 type CardProps = {
   view: CommunityView;
   signedIn: boolean;
+  /** Listening is still loading, so sharing now would leave artists out. */
+  waiting: boolean;
   share: () => Promise<void>;
   leave: () => Promise<void>;
 };
 
-function Card({ view, signedIn, share, leave }: CardProps) {
+function Card({ view, signedIn, waiting, share, leave }: CardProps) {
   const [busy, setBusy] = useState(false);
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -90,7 +92,7 @@ function Card({ view, signedIn, share, leave }: CardProps) {
         </div>
         <div className="dx-story-actions">
           {signedIn && (
-            <button type="button" className="dx-button" disabled={busy} onClick={() => void run(share)}>
+            <button type="button" className="dx-button" disabled={busy || waiting} onClick={() => void run(share)}>
               {view.joined ? "Share my artists again" : "Join and share my artists"}
             </button>
           )}
@@ -107,7 +109,8 @@ function Card({ view, signedIn, share, leave }: CardProps) {
 }
 
 /** Around You: charts for a campus or a country, from members who share their artists. */
-export default function AroundYou({ looking }: { looking: string | null }) {
+// The countries come from the server: browsers name and sort them a little differently.
+export default function AroundYou({ looking, countries }: { looking: string | null; countries: [code: string, name: string][] }) {
   const router = useRouter();
   const { connected, heard } = useListening();
   const favourites = favouritesIn(useStored(PROFILE_KEY)).artists;
@@ -128,6 +131,7 @@ export default function AroundYou({ looking }: { looking: string | null }) {
     return () => controller.abort();
   }, [looking, version]);
 
+  const waiting = connected.some((c) => !heard[keyOf(c)]);
   const mine = () => myArtists(connected, heard, favourites, top).slice(0, SHARED);
   const act = (action: () => Promise<unknown>) => async () => {
     try {
@@ -143,11 +147,11 @@ export default function AroundYou({ looking }: { looking: string | null }) {
       key={view.id}
       view={view}
       signedIn={overview?.signedIn ?? false}
+      waiting={waiting}
       share={act(() => joinCommunity(view.id, mine()))}
       leave={act(() => leaveCommunity(view.id))}
     />
   );
-  const waiting = connected.some((c) => !heard[keyOf(c)]);
   const campusJoined = overview?.joined.some((v) => v.id === overview.campus);
 
   return (
@@ -167,7 +171,7 @@ export default function AroundYou({ looking }: { looking: string | null }) {
         <label htmlFor="around-country">Look around a country</label>
         <div className="dx-ask-row">
           <select id="around-country" className="dx-select" value={country} onChange={(event) => setCountry(event.target.value)}>
-            {COUNTRIES.map(([code, name]) => (
+            {countries.map(([code, name]) => (
               <option key={code} value={code}>
                 {name}
               </option>
@@ -187,7 +191,7 @@ export default function AroundYou({ looking }: { looking: string | null }) {
       )}
       {!overview && !problem && <Skeleton panels={1} />}
       {overview && !overview.signedIn && (
-        <p className="dx-hint">
+        <p className="dx-panel dx-hint">
           <Link href="/discover/you" prefetch={false}>
             Sign in on You
           </Link>{" "}
@@ -206,9 +210,13 @@ export default function AroundYou({ looking }: { looking: string | null }) {
           </button>
         </Section>
       )}
-      {overview && overview.joined.length > 0 && (
+      {overview?.signedIn && (
         <Section title="Your communities" note="What you share: your Top 5, then the artists you play most, then your favourites.">
-          {overview.joined.filter((v) => v.id !== viewed?.id).map(card)}
+          {overview.joined.length ? (
+            overview.joined.filter((v) => v.id !== viewed?.id).map(card)
+          ) : (
+            <p className="dx-hint">None yet. Join your campus, or look around a country and join it.</p>
+          )}
         </Section>
       )}
     </>

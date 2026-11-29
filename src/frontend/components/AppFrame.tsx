@@ -1,8 +1,9 @@
 // Helen's frame around every page: the sidebar, the top bar and the footer.
 import type { ReactNode } from 'react';
-import { ChevronRight, CircleUserRound, Compass, Menu, Music2, Network, Share2, Users } from 'lucide-react';
+import { ChevronRight, CircleHelp, CircleUserRound, Compass, Menu, Music2, Network, Share2, Users } from 'lucide-react';
 import { SidebarLinks } from '@/discover/components/SidebarLinks';
 import type { Route } from '../routing';
+import { TOUR_EVENT } from '../tour';
 
 type Page = Route['page'];
 
@@ -77,6 +78,10 @@ export function TopBar({ page, onMenu, onHome, onShare }: TopBarProps) {
         <strong>{pageName(page)}</strong>
       </div>
       <div className="topbar-right">
+        <button className="tour-button" aria-label="Take the tour" onClick={() => window.dispatchEvent(new Event(TOUR_EVENT))}>
+          <CircleHelp size={17} aria-hidden="true" />
+          <span>Tour</span>
+        </button>
         <button className="top-share" aria-label="Share" onClick={onShare}>
           <Share2 size={17} />
           <span>Share</span>

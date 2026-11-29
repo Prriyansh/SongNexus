@@ -122,6 +122,15 @@ describe("Last.fm with little to go on", () => {
     await expect(lastFmAudience(A, "k", { ...opts, fetchImpl: lastFm(status(500)) })).rejects.toThrow("Last.fm");
   });
 
+  it("doesn't keep a passing error, so Last.fm is asked again once it's back", async () => {
+    const cached = { ...opts, useCache: true };
+    const limited = lastFm({ error: 29, message: "rate limited" });
+    await expect(lastFmAudience(A, "k", { ...cached, fetchImpl: limited })).rejects.toMatchObject({ retryable: true });
+    const back = lastFm({ artist: { url: "https://last.fm/a", stats: { listeners: "5" } } });
+    expect(await lastFmAudience(A, "k", { ...cached, fetchImpl: back })).toMatchObject({ listeners: 5 });
+    await expect(lastFmAudience(B, "k", { ...cached, fetchImpl: lastFm({ error: 10, message: "bad key" }) })).rejects.toMatchObject({ retryable: false });
+  });
+
   it("reads plays under either name, and has no audience without listeners or a link", async () => {
     const artist = (stats: object, url: string | null = "https://last.fm/a") => ({ artist: { ...(url ? { url } : {}), stats } });
     expect(await lastFmAudience(A, "k", { ...opts, fetchImpl: lastFm(artist({ listeners: "10", plays: "30" })) })).toEqual({ listeners: 10, plays: 30, url: "https://last.fm/a" });

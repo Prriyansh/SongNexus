@@ -55,7 +55,9 @@ def load_spotify(path):
     df = df.dropna(subset=["track_name", "artists"] + AUDIO_COLS).copy()
     df["title_n"] = df["track_name"].map(norm_text)
     df["artist_n"] = df["artists"].map(lambda a: norm_text(a.split(";")[0]))
-    df["match_key"] = [make_key(t, a) for t, a in zip(df.title_n, df.artist_n)]
+    # A title with nothing comparable left (punctuation only) keys on its own track, so different
+    # songs are never merged as copies of one.
+    df["match_key"] = [make_key(t, a) if t else f"#{i}" for t, a, i in zip(df.title_n, df.artist_n, df.track_id)]
     # The Kaggle file repeats one song once per genre. Keep the most popular copy.
     before = len(df)
     df = df.sort_values("popularity", ascending=False).drop_duplicates("match_key").reset_index(drop=True)

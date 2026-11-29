@@ -57,6 +57,28 @@ def test_find_needs_the_same_artist_when_given(catalog):
     assert catalog.find("A title that is not in the data") is None
 
 
+def test_find_never_matches_on_nothing(catalog):
+    # A title or artist with nothing comparable in it can't pick a song.
+    assert catalog.find("?!") is None
+    assert catalog.find(catalog.tracks.track_name.iloc[0], "!!!") is None
+
+
+def test_find_tells_apart_titles_in_other_scripts(tmp_path, demo_dir):
+    import shutil
+
+    import pandas as pd
+    for f in demo_dir.iterdir():
+        shutil.copy(f, tmp_path)
+    tracks = pd.read_parquet(tmp_path / "tracks.parquet")
+    tracks.loc[0, ["track_name", "artists", "popularity"]] = ["夜に駆ける", "YOASOBI", 90]
+    tracks.loc[1, ["track_name", "artists", "popularity"]] = ["群青", "YOASOBI", 10]
+    tracks.to_parquet(tmp_path / "tracks.parquet", index=False)
+    kept = Catalog(tmp_path)
+    assert kept.find("群青", "YOASOBI")["id"] == tracks.loc[1, "track_id"]
+    assert kept.find("夜に駆ける")["id"] == tracks.loc[0, "track_id"]
+    assert kept.find("アイドル", "YOASOBI") is None
+
+
 def test_find_prefers_a_version_with_lyrics(tmp_path, demo_dir):
     import shutil
 

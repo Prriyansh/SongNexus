@@ -16,7 +16,12 @@ npm run dev
 
 Then open <http://localhost:3000>.
 
-Everything runs without keys. These optional environment variables (in `.env.local`, or Vercel's
+A two-minute walkthrough opens by itself on a first visit (after the first-visit questions in the
+app): the page dims, each part of the app is lit up in turn with a bubble explaining it, and ✕ in the
+bubble's corner or Esc closes it. The **Tour** button in the top bar runs it again any time.
+
+Everything runs without keys. `/api/health` shows which features a deployment has switched on and
+what it is set up wrong for (never a secret); see `docs/alpha-readiness.md` before a release. These optional environment variables (in `.env.local`, or Vercel's
 settings) add more; each page says which sources were checked or what isn't set up.
 
 | Variable | Adds | Without it |

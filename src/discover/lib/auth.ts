@@ -74,21 +74,30 @@ export async function verifyGoogle(
 
 const sign = (data: string, secret: string) => createHmac("sha256", secret).update(data).digest("base64url");
 
+/**
+ * An opaque ID for an account, the same every time for one person on one deployment, that says
+ * nothing about them elsewhere. A browser keeps it to know whose data it holds.
+ */
+export const ownerOf = (sub: string, secret: string) => sign(`owner:${sub}`, secret).slice(0, 22);
+
 /** A session cookie's value: the person and when it ends, signed with the server's secret. */
 export function sessionValue(person: Person, secret: string, now = Date.now()): string {
   const data = base64url(JSON.stringify({ ...person, exp: now + SESSION_DAYS * 86_400_000 }));
   return `${data}.${sign(data, secret)}`;
 }
 
-/** The person a session cookie's value names, if the server signed it and it hasn't ended. */
-export function readSession(value: string | null | undefined, secret: string, now = Date.now()): Person | null {
+/** A signed-in person, and when their session started (so one from before a deletion can be told apart). */
+export type Session = { person: Person; started: number };
+
+/** The session a cookie's value holds, if the server signed it and it hasn't ended. */
+export function readSession(value: string | null | undefined, secret: string, now = Date.now()): Session | null {
   const [data, signature, extra] = (value ?? "").split(".");
   if (!data || !signature || extra !== undefined) return null;
   const expected = Buffer.from(sign(data, secret));
   const given = Buffer.from(signature);
   if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
   const { exp, sub, name, picture, domain } = JSON.parse(fromBase64url(data).toString("utf8")) as Person & { exp: number };
-  return exp > now ? { sub, name, picture, domain } : null;
+  return exp > now ? { person: { sub, name, picture, domain }, started: exp - SESSION_DAYS * 86_400_000 } : null;
 }
 
 /** A cookie's value from a request. */
@@ -100,11 +109,14 @@ export function cookieOf(request: Request, name: string): string | null {
   return null;
 }
 
-/** Who a request comes from, if they're signed in. */
-export function personOf(request: Request, env: Env = process.env): Person | null {
+/** The session a request comes with, if it's signed in. */
+export function sessionOf(request: Request, env: Env = process.env): Session | null {
   const config = authConfig(env);
   return config && readSession(cookieOf(request, SESSION_COOKIE), config.secret);
 }
+
+/** Who a request comes from, if they're signed in. */
+export const personOf = (request: Request, env: Env = process.env): Person | null => sessionOf(request, env)?.person ?? null;
 
 /** The Set-Cookie header that starts a session, or (with null) ends it. */
 export function sessionCookie(value: string | null, env: Env = process.env): string {

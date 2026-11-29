@@ -1,0 +1,176 @@
+/* The walkthrough (components/Tour.tsx) and the Tour buttons in both top bars. Loaded on every page
+   by app/layout.tsx, after the app's own stylesheets. */
+
+.tour-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 39px;
+  padding: 0 15px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--white);
+  font-size: 13px;
+  font-weight: 700;
+}
+.tour-button:hover {
+  background: var(--panel-hi);
+}
+.dx-shell .topbar-right {
+  display: flex;
+  align-items: center;
+}
+@media (max-width: 650px) {
+  .tour-button {
+    width: 39px;
+    padding: 0;
+  }
+  .tour-button span {
+    display: none;
+  }
+}
+
+/* Everything sits above the app's sidebars, menus and dialogs. */
+.tour-blocker {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+}
+.tour-blocker.dim {
+  background: rgba(6, 6, 10, 0.72);
+}
+.tour-spot {
+  position: fixed;
+  z-index: 9001;
+  border-radius: 12px;
+  cursor: pointer;
+  /* The ring around what the step is about, and the dark over everything else. */
+  box-shadow:
+    0 0 0 3px rgba(255, 107, 131, 0.95),
+    0 0 26px 6px rgba(229, 81, 101, 0.5),
+    0 0 0 200vmax rgba(6, 6, 10, 0.72);
+  transition:
+    top 0.32s ease,
+    left 0.32s ease,
+    width 0.32s ease,
+    height 0.32s ease;
+  animation: tour-pulse 1.8s ease-in-out infinite;
+}
+@keyframes tour-pulse {
+  50% {
+    box-shadow:
+      0 0 0 5px rgba(255, 107, 131, 0.75),
+      0 0 34px 10px rgba(229, 81, 101, 0.4),
+      0 0 0 200vmax rgba(6, 6, 10, 0.72);
+  }
+}
+
+.tour-bubble {
+  position: fixed;
+  z-index: 9002;
+  width: min(360px, calc(100vw - 32px));
+  padding: 22px 22px 18px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--white);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  transition:
+    top 0.32s ease,
+    left 0.32s ease;
+  animation: tour-in 0.22s ease-out;
+}
+@keyframes tour-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.tour-bubble h2 {
+  margin: 0 32px 8px 0;
+  font-size: 19px;
+}
+.tour-bubble p {
+  margin: 0;
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.tour-bubble .tour-count {
+  margin-bottom: 6px;
+  color: var(--pink);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.tour-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--soft);
+}
+.tour-close:hover {
+  background: var(--panel-hi);
+  color: var(--white);
+}
+.tour-bubble .tour-where {
+  margin-top: 8px;
+  color: var(--pink);
+  font-weight: 700;
+}
+.tour-progress {
+  height: 3px;
+  margin: 16px 0 14px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+.tour-progress span {
+  display: block;
+  height: 100%;
+  background: var(--red);
+  transition: width 0.32s ease;
+}
+.tour-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tour-actions button {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.tour-secondary {
+  background: transparent;
+  color: var(--soft);
+  border: 1px solid var(--line);
+}
+/* A deeper red than the accent, so white text on it meets WCAG AA (5.2:1). */
+.tour-primary {
+  background: #c8344a;
+  color: #fff;
+}
+.tour-primary:hover {
+  background: #b02b40;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-spot,
+  .tour-bubble,
+  .tour-progress span {
+    transition: none;
+    animation: none;
+  }
+}

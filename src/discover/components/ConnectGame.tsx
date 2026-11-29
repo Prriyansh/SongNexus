@@ -4,7 +4,7 @@ import { Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { step } from "../api";
-import { longDate } from "../lib/days";
+import { longDate, todayNumber } from "../lib/days";
 import { GAMES_KEY, MAX_CHAIN, resultsIn, scoreText, withResult, type Puzzle } from "../lib/game-info";
 import { sixDegreesHref } from "../lib/links";
 import { readStored, writeStored } from "../lib/stored";
@@ -43,7 +43,7 @@ export default function ConnectGame({ day, puzzle }: { day: number; puzzle: Puzz
   const { start, target, par } = puzzle;
   const last = steps.length ? steps[steps.length - 1].artist : start;
   const finish = (score: number, gaveUp: boolean, answers: string[]) =>
-    writeStored(GAMES_KEY, withResult(readStored(GAMES_KEY), "connect", day, { score, gaveUp, submitted: false, answers }));
+    writeStored(GAMES_KEY, withResult(readStored(GAMES_KEY), "connect", day, { score, gaveUp, submitted: false, answers, played: todayNumber() }));
 
   const guess = async (picked: EntityRef) => {
     setBusy(true);

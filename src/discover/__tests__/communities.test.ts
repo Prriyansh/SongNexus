@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DELETE as deleteAccountRoute } from "@/app/api/discover/account/route";
 import { DELETE as leaveRoute, GET as communitiesRoute, POST as joinRoute } from "@/app/api/discover/communities/route";
+import { deleteAccount, signedIn } from "../lib/accounts";
 import { SESSION_COOKIE, sessionValue } from "../lib/auth";
 import { communityOf, join, leave, leaveAll, memberships, MIN_MEMBERS, recapOf, viewOf } from "../lib/communities";
 import { dayNumber } from "../lib/days";
@@ -106,13 +107,16 @@ describe("the route", () => {
     return { status: response.status, body: await response.json() };
   };
 
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.stubEnv("GOOGLE_CLIENT_ID", "client");
     vi.stubEnv("SESSION_SECRET", SECRET);
+    await signedIn(store()!, { sub: "777", name: "Ada", picture: null, domain: null });
   });
   afterEach(async () => {
     vi.unstubAllEnvs();
     await leaveAll(store()!, "777");
+    // Cleared outright: a deletion would end the next test's sessions started in the same moment.
+    for (const key of ["account:777", "account-deleted:777"]) await store()!.del(key);
   });
 
   it("shows any community's chart to anyone, and what a signed-out visitor can do", async () => {
@@ -148,6 +152,44 @@ describe("the route", () => {
     expect((await call(leaveRoute, { method: "DELETE", query: "?id=x", cookie: ada(null) })).status).toBe(400);
     expect((await call(leaveRoute, { method: "DELETE", cookie: ada(null) })).status).toBe(400);
     expect((await call(leaveRoute, { method: "DELETE", cookie: ada(null), origin: "https://evil.example" })).status).toBe(403);
+  });
+
+  it("lets no one join with a session that outlived its account, and signs it out", async () => {
+    const cookie = ada(null);
+    await deleteAccount(store()!, "777");
+    const gone = await call(joinRoute, { method: "POST", cookie, body: { id: "country:SE" } });
+    expect([gone.status, gone.body.error]).toEqual([401, "Your account isn’t there any more. Sign in again."]);
+    expect(await memberships(store()!, "777")).toEqual([]);
+    const overview = await communitiesRoute(new Request(`${ORIGIN}/api/discover/communities`, { headers: { cookie } }));
+    expect((await overview.json()).signedIn).toBe(false);
+    expect(overview.headers.get("set-cookie")).toContain("Max-Age=0");
+  });
+
+  it("takes back a join that a deletion overtook", async () => {
+    const kept = store()!;
+    const cookie = ada(null);
+    const rankNew = kept.rankNew;
+    // The account is deleted while the join is under way.
+    kept.rankNew = async (...args) => {
+      const added = await rankNew(...args);
+      await deleteAccount(kept, "777");
+      return added;
+    };
+    try {
+      const gone = await call(joinRoute, { method: "POST", cookie, body: { id: "country:SE" } });
+      expect(gone.status).toBe(401);
+    } finally {
+      kept.rankNew = rankNew;
+    }
+    expect(await memberships(kept, "777")).toEqual([]);
+    expect(await kept.size("community:country:SE:members")).toBe(0);
+  });
+
+  it("leaves out a membership this deploy no longer knows", async () => {
+    await join(store()!, "country:SE", "777", []);
+    await store()!.set("communities:777", JSON.stringify(["country:QQ", "country:SE"]), 99);
+    const mine = await call(communitiesRoute, { cookie: ada(null) });
+    expect([mine.status, mine.body.joined.map((v: { id: string }) => v.id)]).toEqual([200, ["country:SE"]]);
   });
 
   it("leaves every community when the account is deleted", async () => {

@@ -67,6 +67,11 @@ describe("reading listening", () => {
     await expect(heardFrom("listenbrainz", "rob", {}, failing)).rejects.toMatchObject({ status: 502, message: "The service didn’t answer." });
   });
 
+  it("skips entries in a reply that aren't artists", async () => {
+    const odd = replying(200, { payload: { artists: [null, 5, "x", { artist_name: "Adele" }] } });
+    expect(await heardFrom("listenbrainz", "rob", {}, odd)).toEqual([{ name: "Adele", mbid: null, plays: null }]);
+  });
+
   it("reads Last.fm with its key, and only with one", async () => {
     const fetchImpl = replying(200, { topartists: { artist: [{ name: "Adele", mbid: "", playcount: "12" }] } });
     expect(await heardFrom("lastfm", "rob", { LASTFM_API_KEY: " k " }, fetchImpl)).toEqual([{ name: "Adele", mbid: null, plays: 12 }]);

@@ -39,7 +39,10 @@ export async function sourceJson<T>(source: string, url: string, init: RequestIn
   let response: Response;
   try {
     const headers = withDefaults(init.headers, { "User-Agent": USER_AGENT, Accept: "application/json" });
-    response = await fetchImpl(url, { ...init, headers, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    // A caller's own signal (a shorter timeout, say) still counts, alongside ours.
+    const timeout = AbortSignal.timeout(TIMEOUT_MS);
+    const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
+    response = await fetchImpl(url, { ...init, headers, signal });
   } catch {
     throw new UpstreamError(`Could not reach ${source}.`, 502, true);
   }

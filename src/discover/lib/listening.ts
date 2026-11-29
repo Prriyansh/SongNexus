@@ -35,7 +35,9 @@ async function read(url: string, fetchImpl: Fetch): Promise<{ status: number; bo
   return { status: response.status, body };
 }
 
-const list = (value: unknown): Record<string, unknown>[] => (Array.isArray(value) ? value : []);
+/** The objects in a list; anything else in it (null, a number) is skipped. */
+const list = (value: unknown): Record<string, unknown>[] =>
+  Array.isArray(value) ? value.filter((v): v is Record<string, unknown> => v !== null && typeof v === "object") : [];
 const field = (value: unknown, ...path: string[]): unknown =>
   path.reduce<unknown>((at, key) => (at && typeof at === "object" ? (at as Record<string, unknown>)[key] : undefined), value);
 const count = (value: unknown) => (Number.isFinite(Number(value)) && value !== null && value !== "" ? Number(value) : null);
@@ -48,7 +50,8 @@ async function listenBrainz(user: string, fetchImpl: Fetch): Promise<Heard[]> {
   if (status !== 200) throw new ListeningError("ListenBrainz didn’t answer.", 502);
   return list(field(body, "payload", "artists")).map((a) => ({
     name: text(a.artist_name),
-    mbid: text(a.artist_mbid) || text(list(a.artist_mbids)[0]) || null,
+    // artist_mbids is a list of IDs (strings), not of objects.
+    mbid: text(a.artist_mbid) || text(Array.isArray(a.artist_mbids) ? a.artist_mbids[0] : null) || null,
     plays: count(a.listen_count),
   }));
 }

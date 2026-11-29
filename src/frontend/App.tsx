@@ -16,6 +16,7 @@ import { DetailDrawer } from './components/DetailDrawer';
 import { Explore } from './components/Explore';
 import { ShareModal } from './components/ShareModal';
 import { TasteSetup } from './components/TasteSetup';
+import { startTourOnce, tourRunning } from './tour';
 import { Friends } from './components/TasteWeb';
 
 /** Closes the navigation menu on Escape while it's open. */
@@ -64,7 +65,8 @@ function App() {
   useEffect(() => {
     const handle = () => {
       const next = parseRoute(window.location.pathname, window.location.search);
-      setRoute((current) => (next.page === 'about' || next.page === 'connections' ? { ...next, comparison: current.comparison } : next));
+      // Pages without a comparison in their address (About, Friends, the Connection Web) keep the one open.
+      setRoute((current) => (next.page === 'explore' ? next : { ...next, comparison: current.comparison }));
       if (next.web) setWeb(next.web);
       setDetail(null);
       setShareOpen(false);
@@ -93,8 +95,9 @@ function App() {
   };
 
   const shared = page === 'about' ? route.profile : undefined;
-  // First visit only: the setup questions. Shared profiles and deep links never ask.
-  const showSetup = page === 'about' && !shared && !route.manual && needsSetup(profile, setup);
+  // First visit only: the setup questions. Shared profiles and deep links never ask, and neither
+  // does a running tour (they come after it).
+  const showSetup = page === 'about' && !shared && !route.manual && !tourRunning() && needsSetup(profile, setup);
   const finishSetup = (answers: SetupAnswers) => {
     const nextProfile = applyAnswers(profile, answers);
     const nextSetup = { done: true, name: answers.name.trim(), discover: answers.discover };
@@ -108,6 +111,8 @@ function App() {
       if (!readStoredPlaylist()) storePlaylist({ name: nextSetup.name, songs });
       openWeb({ ...web, mode: 'playlist' });
     } else if (answers.discover && top) openWeb({ ...web, mode: 'artist', artist: top.id });
+    // A first visit goes on to the walkthrough.
+    startTourOnce();
   };
 
   const onWeb = page === 'connections' || page === 'friends';

@@ -60,3 +60,52 @@ export function writeSynced(synced: Synced, write: (key: string, value: unknown)
 }
 
 export const sameSynced = (a: Synced, b: Synced) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Whose data this browser holds: the opaque ID of the account it last synced with. */
+export const OWNER_KEY = "song-nexus-owner";
+
+export function ownerIn(raw: string | null): string | null {
+  try {
+    const value: unknown = raw ? JSON.parse(raw) : null;
+    return typeof value === "string" && /^[\w-]{8,64}$/.test(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * What a browser should hold once signed in. Data from before any sign-in (no owner) joins the
+ * account. Data it already synced with an account gives way to the account's: with the same
+ * account, so a removal made in another browser stays removed; with another account (a shared
+ * computer), so one person's data never lands in someone else's account. When storage holds nothing
+ * for the account (`saved` null), what this browser synced with it is kept, and the next save puts
+ * it back.
+ */
+export function adopt(local: Synced, saved: Synced | null, localOwner: string | null, owner: string): Synced {
+  if (localOwner === null) return mergeSynced(local, saved ?? syncedIn({}));
+  if (saved === null) return localOwner === owner ? local : syncedIn({});
+  return saved;
+}
+
+/** Takes an account's data out of this browser, as signing out does. */
+export function clearSynced(write: (key: string, value: unknown) => void) {
+  for (const key of [GAMES_KEY, HIDDEN_KEY, TOP_KEY, SERVICES_KEY, OWNER_KEY]) write(key, null);
+}
+
+/**
+ * Brings this browser in step with an account, on sign-in or arrival (see `adopt`), and marks whose
+ * data it now holds. Gives back what it holds.
+ */
+export function takeOver(
+  owner: string,
+  saved: Synced | null,
+  read: (key: string) => string | null,
+  write: (key: string, value: unknown) => void,
+): Synced {
+  const local = syncedFrom(read);
+  const localOwner = ownerIn(read(OWNER_KEY));
+  const next = adopt(local, saved, localOwner, owner);
+  if (!sameSynced(next, local)) writeSynced(next, write);
+  if (localOwner !== owner) write(OWNER_KEY, owner);
+  return next;
+}

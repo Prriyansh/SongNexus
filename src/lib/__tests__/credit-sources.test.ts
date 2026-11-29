@@ -22,6 +22,16 @@ describe("asking another source for JSON", () => {
     expect(fetchImpl.mock.lastCall![1]!.signal).toBeInstanceOf(AbortSignal);
   });
 
+  it("still honours the caller's own signal, alongside its timeout", async () => {
+    const fetchImpl = answering({});
+    const mine = new AbortController();
+    await sourceJson("Test", "https://x/y", { signal: mine.signal }, { fetchImpl });
+    const sent = fetchImpl.mock.lastCall![1]!.signal!;
+    expect(sent.aborted).toBe(false);
+    mine.abort();
+    expect(sent.aborted).toBe(true);
+  });
+
   it("keeps the caller's headers in any form, letting them replace ours", async () => {
     for (const given of [
       { Authorization: "Bearer t", Accept: "text/plain" },

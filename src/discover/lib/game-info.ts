@@ -48,9 +48,10 @@ export const PLAYER_KEY = "song-nexus-player";
 /**
  * One finished game. `score` is what the leaderboard ranks, lower first: steps for Connect, misses
  * for the quizzes. `gaveUp` is a Connect left unfinished. `answers` (the chain, or the choices)
- * are kept so the score can go on the leaderboard later.
+ * are kept so the score can go on the leaderboard later. `played` is the day it was finished, which
+ * for an archive game is later than its own day.
  */
-export type GameResult = { score: number; gaveUp: boolean; submitted: boolean; answers: string[] };
+export type GameResult = { score: number; gaveUp: boolean; submitted: boolean; answers: string[]; played?: number };
 export type GameResults = Record<Game, Record<string, GameResult>>;
 
 const empty = (): GameResults => ({ connect: {}, credits: {}, link: {} });
@@ -69,12 +70,13 @@ export function resultsIn(raw: string | null): GameResults {
     for (const [day, value] of Object.entries(days as Record<string, unknown>)) {
       const score = (value as GameResult | null)?.score;
       if (!/^\d+$/.test(day) || !Number.isInteger(score) || score! < 0) continue;
-      const { gaveUp, submitted, answers } = value as GameResult;
+      const { gaveUp, submitted, answers, played } = value as GameResult;
       results[game][day] = {
         score: score!,
         gaveUp: gaveUp === true,
         submitted: submitted === true,
         answers: Array.isArray(answers) ? answers.filter((a) => typeof a === "string").slice(0, MAX_CHAIN + 1) : [],
+        ...(Number.isInteger(played) && played! >= 0 ? { played } : {}),
       };
     }
   }
@@ -87,9 +89,17 @@ export function withResult(raw: string | null, game: Game, day: number, result: 
   return results;
 }
 
-/** Days in a row with a finished game, up to today (or yesterday, before today's is played). */
+/** The days games were played on: each result's own day, or the day an archive game was finished. */
+const daysPlayed = (results: GameResults) =>
+  new Set(GAMES.flatMap((game) => Object.entries(results[game]).map(([day, r]) => r.played ?? Number(day))));
+
+/**
+ * Days in a row with a game played, up to today (or yesterday, before today's is played). Playing
+ * several archive days at once counts as one day.
+ */
 export function streakOf(results: GameResults, today: number): number {
-  const played = (day: number) => GAMES.some((game) => results[game][String(day)]);
+  const days = daysPlayed(results);
+  const played = (day: number) => days.has(day);
   let day = played(today) ? today : today - 1;
   let streak = 0;
   while (played(day)) {
@@ -100,7 +110,7 @@ export function streakOf(results: GameResults, today: number): number {
 }
 
 export function statsOf(results: GameResults) {
-  const days = new Set(GAMES.flatMap((game) => Object.keys(results[game])));
+  const days = daysPlayed(results);
   const wins = Object.values(results.connect).filter((r) => !r.gaveUp).length;
   const perfect = (["credits", "link"] as const).reduce(
     (sum, game) => sum + Object.values(results[game]).filter((r) => r.score === 0).length,

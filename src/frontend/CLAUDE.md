@@ -25,6 +25,10 @@ The UI: Helen's design (see `docs/design/`) running on live API data. Browser-on
 - `playlist.ts` — parses CSV/JSON/TXT exports; matches rows via MusicBrainz search.
 - `resolve.ts` — `findRecording(title, artist)`: the MusicBrainz recording of a dataset song
   (earliest official release). Used by the song pickers and the similar-songs list.
+- `tour.ts` — the walkthrough's 18 steps (page, what to light up, what to light instead on a phone,
+  words) and its pure helpers: which page a step is on, where its bubble goes, what is kept
+  (`song-nexus-tour` in sessionStorage for the step, `song-nexus-tour-seen` in localStorage), and
+  `TOUR_EVENT`, which both top bars' Tour buttons send. `tour.css` styles it; the root layout loads it.
 - `types.ts` — `EntityType` (`'artist' | 'song'`), `Selection` (what the details drawer shows),
   `Details` (an artist's or song's details) and `nameOf`.
 - `model.ts` — display helpers: colours, born/formed labels, album-count text, artist cover

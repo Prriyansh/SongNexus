@@ -12,6 +12,7 @@ import {
 import { similarWeb } from './fixtures';
 import { DISCOVER_LINKS } from '@/discover/components/SidebarLinks';
 import { examples } from '../routing';
+import { TOUR_EVENT, TOUR_STEP_KEY } from '../tour';
 
 describe('Explore: artists', () => {
   it('renders a shared comparison link with details, collaborators, graph and insights', async () => {
@@ -262,6 +263,17 @@ describe('the app frame', () => {
     expect(document.querySelector('.topbar strong')!.textContent).toBe('Friends');
     expect(window.location.pathname).toBe('/friends');
     expect(document.querySelector('footer')).toBeNull();
+  });
+
+  it('keeps the open comparison when going back to a page without one', async () => {
+    await render('/compare/songs');
+    await click(button('Friends'));
+    await click(button('About Me'));
+    await act(async () => { window.history.back(); await new Promise(r => setTimeout(r, 30)); });
+    await settle();
+    expect(window.location.pathname).toBe('/friends');
+    await click(button('Explore'));
+    expect(window.location.pathname).toBe('/compare/songs');
   });
 
   it('closes an open drawer when going back', async () => {
@@ -932,6 +944,21 @@ describe('First-visit setup', () => {
     expect(window.location.pathname).toBe('/connections');
     expect(new URLSearchParams(window.location.search).get('artist')).toBe(PHOEBE);
     expect(called(`/api/similar?kind=artist&id=${PHOEBE}`)).toBe(true);
+  });
+
+  it('goes on to the walkthrough once answered, and waits while a tour is running', async () => {
+    const heard = vi.fn();
+    window.addEventListener(TOUR_EVENT, heard);
+    firstVisit();
+    sessionStorage.setItem(TOUR_STEP_KEY, '1');
+    await render('/about');
+    expect(dialog()).toBeNull();
+    sessionStorage.clear();
+    await unmountApp();
+    await render('/about');
+    await click(button('Skip setup'));
+    window.removeEventListener(TOUR_EVENT, heard);
+    expect(heard).toHaveBeenCalledTimes(1);
   });
 
   it('closing keeps you on About Me, saves what was picked and doesn’t ask again', async () => {

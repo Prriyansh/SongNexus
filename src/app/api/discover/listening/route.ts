@@ -1,3 +1,4 @@
+import { LIMITS, tooMany } from "@/discover/lib/limits";
 import { heardFrom, ListeningError, matchHeard } from "@/discover/lib/listening";
 import { graph } from "@/discover/lib/server";
 import { isService, isUser } from "@/discover/lib/services";
@@ -10,6 +11,8 @@ export async function GET(request: Request) {
   const user = (params.get("user") ?? "").trim();
   if (!isService(service) || !isUser(service, user))
     return Response.json({ error: "That isn’t a username this service would have." }, { status: 400 });
+  const busy = await tooMany(request, LIMITS.listening);
+  if (busy) return busy;
   try {
     const heard = await heardFrom(service, user, process.env, fetch);
     return Response.json(
@@ -17,7 +20,9 @@ export async function GET(request: Request) {
       { headers: { "Cache-Control": "private, max-age=600" } },
     );
   } catch (error) {
-    const { message, status } = error as ListeningError;
-    return Response.json({ error: message }, { status });
+    if (error instanceof ListeningError) return Response.json({ error: error.message }, { status: error.status });
+    // Anything else is a reply we didn't expect: logged here, never shown raw.
+    console.error(`[listening] ${service} reply couldn’t be read: ${error instanceof Error ? error.name : typeof error}`);
+    return Response.json({ error: "That service sent something unexpected. Try again later." }, { status: 502 });
   }
 }

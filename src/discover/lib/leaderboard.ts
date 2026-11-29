@@ -24,9 +24,16 @@ export function cleanName(raw: unknown): string | null {
 export type Board = { entries: { name: string; score: number }[]; total: number; mine: number | null };
 
 /**
- * Adds a player's score once. The fraction (the time into the day, under 0.09) keeps ties in the
- * order people finished.
+ * How late a score came, as a fraction under 1 that grows with the time since its day began. Added
+ * to the score, it keeps ties in the order people finished, however long after the day a score is
+ * sent (archive days included), without ever changing the whole score.
  */
+export function lateness(day: number, now: number): number {
+  const late = Math.max(0, now - day * DAY_MS);
+  return late / (late + DAY_MS);
+}
+
+/** Adds a player's score once; on a tie, whoever finished first ranks first. */
 export async function submitScore(
   store: Store,
   game: Game,
@@ -37,7 +44,7 @@ export async function submitScore(
   now: number,
 ): Promise<{ added: boolean; place: number; total: number }> {
   const key = boardKey(game, day);
-  const added = await store.rankNew(key, player, score + (now - day * DAY_MS) / 1e9, TTL);
+  const added = await store.rankNew(key, player, score + lateness(day, now), TTL);
   if (added) await store.set(nameKey(game, day, player), name, TTL);
   const [place, total] = await Promise.all([store.place(key, player), store.size(key)]);
   return { added, place: place!, total };

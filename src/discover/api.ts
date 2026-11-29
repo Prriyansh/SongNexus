@@ -111,10 +111,11 @@ export const friendPaths = (mine: string[], theirs: string[], signal?: AbortSign
   getJson<FriendPaths>("nexus", { artists: mine.join(","), theirs: theirs.join(",") }, signal);
 
 export type Signed = { name: string; picture: string | null; domain: string | null };
-export type AccountState = { enabled: boolean; person: Signed | null; synced: Synced | null };
+/** `owner` is an opaque ID for the account, so a browser knows whose data it holds. */
+export type AccountState = { enabled: boolean; person: Signed | null; owner: string | null; synced: Synced | null };
 
 export const account = (signal?: AbortSignal) => getJson<AccountState>("account", {}, signal);
-export const signIn = (credential: string) => send<{ person: Signed; synced: Synced }>("account/session", "POST", { credential });
+export const signIn = (credential: string) => send<{ person: Signed; owner: string; synced: Synced }>("account/session", "POST", { credential });
 export const signOut = () => send<{ signedOut: true }>("account/session", "DELETE");
 export const saveSynced = (synced: Synced) => send<{ synced: Synced }>("account/data", "PUT", synced);
 export const deleteAccount = () => send<{ deleted: true }>("account", "DELETE");

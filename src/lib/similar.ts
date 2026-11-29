@@ -197,16 +197,26 @@ export function seedTitles(titles: string[]): string[] {
   return unique.filter((_, i) => i % step === 0).reverse().slice(0, SEED_TRIES);
 }
 
-export function songCandidates(rows: LbSong[], seedTitles: string[], seedArtist: string): SimilarNode[] {
+/** A song's title without its version, so a live take, a remix or a "(feat. …)" counts as the song. */
+const songKey = (title: string) => normalizeName(title.replace(/\s*[([].*?[)\]]/g, "").replace(/\s+-\s+.*$/, ""));
+
+/**
+ * Songs played alongside a seed, best first: each song once (versions included) and at most
+ * MAX_PER_ARTIST per artist. `earlier` are songs already on the map from other seeds; they count too.
+ */
+export function songCandidates(rows: LbSong[], seedTitles: string[], seedArtist: string, earlier: SimilarNode[] = []): SimilarNode[] {
   const top = Math.max(1, ...rows.map((r) => r.score ?? 0));
-  const seen = new Set(seedTitles.map(normalizeName));
+  const seen = new Set([...seedTitles, ...earlier.map((s) => s.name)].map(songKey));
   const perArtist = new Map<string, number>();
+  for (const song of earlier) {
+    const key = normalizeName(leadOf(song.subtitle)); // a song's subtitle is its credit
+    perArtist.set(key, (perArtist.get(key) ?? 0) + 1);
+  }
   const out: SimilarNode[] = [];
   for (const row of [...rows].sort((x, y) => (y.score ?? 0) - (x.score ?? 0))) {
     if (!row.recording_mbid || !row.recording_name) continue;
     const credit = row.artist_credit_name ?? "";
-    // Versions of one song (live, remix, deluxe) count once.
-    const title = normalizeName(row.recording_name.replace(/\s*[([].*?[)\]]/g, "").replace(/\s+-\s+.*$/, ""));
+    const title = songKey(row.recording_name);
     const artistKey = normalizeName(leadOf(credit));
     if (seen.has(title)) continue;
     if ((perArtist.get(artistKey) ?? 0) >= MAX_PER_ARTIST) continue;
@@ -228,22 +238,28 @@ async function addSoundReasons(nodes: SimilarNode[], seed: { title: string; arti
   if (!base) { reports.push({ source: "Song Compare", status: "no-key" }); return; }
   const match = (title: string, artist: string) =>
     sourceJson<{ track?: { id: string } }>("Song Compare", `${base}/api/match?title=${encodeURIComponent(title)}&artist=${encodeURIComponent(artist)}`, { signal: AbortSignal.timeout(5000) }, options);
+  // A song outside its 2022 catalog just has no sound reasons; only a service that's down is worth saying.
+  const notInCatalog = (error: unknown) => error instanceof UpstreamError && error.message.includes("(404)");
   let seedId: string | undefined;
   try { seedId = (await match(seed.title, seed.artist)).track?.id; }
   catch (error) {
-    // A song outside its 2022 catalog just has no sound reasons; only a service that's down is worth saying.
-    if (!(error instanceof UpstreamError && error.message.includes("(404)"))) reports.push({ source: "Song Compare", status: "no-key" });
+    if (!notInCatalog(error)) reports.push({ source: "Song Compare", status: "failed" });
     return;
   }
   if (!seedId) return;
-  await inBatches(nodes.slice(0, SOUND_CHECKS), async (node) => {
+  const results = await inBatches(nodes.slice(0, SOUND_CHECKS), async (node) => {
     const id = (await match(node.name, leadOf(node.subtitle))).track?.id; // a song's subtitle is its credit
-    if (!id || id === seedId) return;
+    if (!id || id === seedId) return false;
     const comparison = await sourceJson<{ audio?: { score?: number }; reasons?: string[] }>("Song Compare", `${base}/api/compare?a=${seedId}&b=${id}`, {}, options);
     const about = (comparison.reasons ?? []).filter((r) => /tempo|close on|different on|keys are/i.test(r)).slice(0, 2).map((r) => r.replace(/\bvalence\b/g, "positivity"));
-    if (typeof comparison.audio?.score === "number") node.reasons.push({ kind: "sound", text: `Calculated sound match: ${Math.round(comparison.audio.score * 100)}%. ${about.join(" ")}`.trim() });
+    if (typeof comparison.audio?.score !== "number") return false;
+    node.reasons.push({ kind: "sound", text: `Calculated sound match: ${Math.round(comparison.audio.score * 100)}%. ${about.join(" ")}`.trim() });
+    return true;
   });
-  reports.push({ source: "Song Compare", status: "ok" });
+  // Failed only when nothing was compared and something broke (not songs it simply doesn't have).
+  const compared = results.some((r) => r.status === "fulfilled" && r.value);
+  const broke = results.some((r) => r.status === "rejected" && !notInCatalog(r.reason));
+  reports.push({ source: "Song Compare", status: !compared && broke ? "failed" : "ok" });
 }
 
 /** Links each song to its performer when that performer is also on the map. */
@@ -276,7 +292,8 @@ export async function similarToArtist(id: string, options: SourceOptions = {}, {
     }
     if (!rows.length) continue;
     seeds.push({ id: recording.id, title: recording.title, art: null });
-    const fresh = songCandidates(rows, [recording.title, ...songs.map((s) => s.name)], artist.name);
+    // This seed first (its title is the reason's), then the earlier seeds and their songs.
+    const fresh = songCandidates(rows, seeds.map((s) => s.title).reverse(), artist.name, songs);
     songs = [...songs, ...fresh].sort((x, y) => y.similarity - x.similarity).slice(0, MAX_SONGS);
     if (songs.length >= ENOUGH_SONGS) break;
   }

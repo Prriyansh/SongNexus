@@ -3,7 +3,8 @@
 Discover: the people behind the music and how they connect. It is its own area at `/discover`, with
 the app's sidebar. It imports nothing from `src/frontend` or `src/lib`. The one link the other way is
 `components/SidebarLinks.tsx`, which `src/frontend/components/AppFrame.tsx` puts at the end of the sidebar;
-`components/DiscoverShell.tsx` draws the same sidebar around Discover's pages (a test compares them).
+`components/DiscoverShell.tsx` draws the same sidebar around Discover's pages (a test compares them),
+and a top bar whose Tour button starts the app-wide walkthrough by sending the same event as the app's.
 
 ## Pages (in `src/app/discover/`)
 
@@ -64,6 +65,11 @@ from its own Google Workspace domain.
   the page says the question was read by AI and sent to Google. Readings are remembered and capped
   per day (`AI_DAILY_LIMIT`, default 200). Needs `GEMINI_API_KEY`; without it Ask works as before.
   The question is never logged.
+- `lib/limits.ts` — limits an hour at a time on Connect steps and answers, scores, sign-ins, saves,
+  communities, listening, Your Nexus and AI readings: per person where a route knows who (the
+  signed-in account, a game's player), and per network address (IPv6 by its /64) with room for a
+  campus behind a few shared addresses. Over a limit a route answers 429 with `Retry-After`. When
+  Redis is down or slow (1.5 s), each instance counts for itself, so a limit never breaks a route.
 - `lib/for-you.ts` — For you: artists connected to the favourites saved in About Me (those connected
   to more of them first, each with the favourite and credit behind it), then the best-known artists
   of favourite genres. `lib/stored.ts` — what the browser keeps: About Me's favourites (read, never
@@ -74,7 +80,8 @@ from its own Google Workspace domain.
   worked with both). Answers are checked on the server; the answer key never reaches the browser.
   `lib/game-info.ts` — names, rules and the results kept in this browser (safe for the browser).
   `lib/leaderboard.ts` — a day's board per game, lower scores first, ties by who finished first.
-  `lib/store.ts` — Redis or memory storage. `lib/days.ts` — day numbers (UTC) and launch day.
+  `lib/store.ts` — Redis or memory storage (`SONG_NEXUS_MEMORY_STORE=1` allows memory in production,
+  for browser tests and one-server demos only). `lib/days.ts` — day numbers (UTC) and launch day.
   `lib/random.ts` — the fixed shuffle.
 - `lib/listening.ts` — top artists from ListenBrainz, Last.fm and Deezer, matched to the catalog by
   MusicBrainz ID or exact name. `lib/services.ts` — the services and the ones connected in this
@@ -83,7 +90,9 @@ from its own Google Workspace domain.
 - `lib/auth.ts` — checks Google's ID tokens against Google's published keys and keeps a signed,
   HTTP-only session cookie; changes must come from the site itself. Only Google's ID for the person,
   their name, photo and workplace domain are kept, never an email. `lib/accounts.ts` — accounts in
-  storage. `lib/account-data.ts` — what is synced (game results, hidden artists, Top 5, services) and
+  storage. Deleting one marks when (for as long as a session lasts): sessions that started before are
+  signed out everywhere, and a save or join already under way checks the mark after writing and takes
+  itself back. An account storage simply lacks is made again by the next save, never signed out. `lib/account-data.ts` — what is synced (game results, hidden artists, Top 5, services) and
   how a browser's data merges with an account's (safe for the browser).
 - `lib/communities.ts` — Around You: memberships, charts (locked until 5 members share; only artists
   2+ members named), daily snapshots and the weekly recap. Deleting an account leaves every

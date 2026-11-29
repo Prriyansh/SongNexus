@@ -72,6 +72,12 @@ describe('api client', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it('takes the server’s word that a failure won’t pass, even a 5xx', async () => {
+    fetchMock.mockReturnValueOnce(json({ error: 'MusicBrainz doesn’t know that id.', retryable: false }, 502));
+    await expect(api.artistDetails(ARTIST_ID)).rejects.toMatchObject({ retryable: false });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('reports network failures as retryable and passes aborts through', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch')).mockRejectedValueOnce(new TypeError('Failed to fetch'));
     await expect(api.collaborators('a', 'b')).rejects.toMatchObject({ retryable: true, message: expect.stringMatching(/Could not reach/) });

@@ -3,7 +3,7 @@
 import { Download, LogOut, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { account, deleteAccount, saveSynced, signIn, signOut, type Signed } from "../api";
-import { MAX_TOP, mergeSynced, syncedFrom, topIn, TOP_KEY, writeSynced } from "../lib/account-data";
+import { clearSynced, MAX_TOP, takeOver, topIn, TOP_KEY } from "../lib/account-data";
 import { hiddenArtistsIn, HIDDEN_KEY, readStored, writeStored, type Visit } from "../lib/stored";
 import type { EntityRef } from "../lib/types";
 import { ACCOUNT_CHANGED } from "./AccountSync";
@@ -52,10 +52,8 @@ function Account({ clientId }: { clientId: string }) {
     if (person !== null) return;
     const signedIn = async (credential: string) => {
       try {
-        const { person: found, synced } = await signIn(credential);
-        const merged = mergeSynced(syncedFrom(readStored), synced);
-        writeSynced(merged, writeStored);
-        await saveSynced(merged);
+        const { person: found, owner, synced } = await signIn(credential);
+        await saveSynced(takeOver(owner, synced, readStored, writeStored));
         setProblem(null);
         setPerson(found);
         told();
@@ -81,6 +79,8 @@ function Account({ clientId }: { clientId: string }) {
     try {
       await (remove ? deleteAccount() : signOut());
       window.google?.accounts?.id?.disableAutoSelect?.();
+      // The account's data leaves this browser with it: the next person here starts clean.
+      clearSynced(writeStored);
       setDeleting(false);
       setPerson(null);
       told();
