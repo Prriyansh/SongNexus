@@ -3,9 +3,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DELETE as deleteRoute, GET as accountRoute } from "@/app/api/discover/account/route";
 import { PUT as dataRoute } from "@/app/api/discover/account/data/route";
 import { DELETE as signOutRoute, POST as signInRoute } from "@/app/api/discover/account/session/route";
-import { mergeSynced, sameSynced, syncedFrom, syncedIn, topIn, TOP_KEY, writeSynced } from "../lib/account-data";
+import {
+  adopt,
+  clearSynced,
+  mergeSynced,
+  OWNER_KEY,
+  ownerIn,
+  sameSynced,
+  syncedFrom,
+  syncedIn,
+  takeOver,
+  topIn,
+  TOP_KEY,
+  writeSynced,
+} from "../lib/account-data";
 import { deleteAccount, MAX_SYNCED, readAccount, saveSynced, signedIn } from "../lib/accounts";
-import { forgetKeys, SESSION_COOKIE, sessionValue } from "../lib/auth";
+import { forgetKeys, ownerOf, SESSION_COOKIE, sessionValue } from "../lib/auth";
 import { GAMES_KEY } from "../lib/game-info";
 import { SERVICES_KEY } from "../lib/services";
 import { HIDDEN_KEY } from "../lib/stored";
@@ -33,6 +46,46 @@ describe("synced data", () => {
     expect(syncedIn(JSON.parse(JSON.stringify(synced)))).toEqual(synced);
     expect(syncedIn(null)).toEqual(syncedIn({}));
     expect(topIn(null)).toEqual([]);
+  });
+
+  it("knows whose data a browser holds", () => {
+    expect(ownerIn(JSON.stringify("abcdefgh12"))).toBe("abcdefgh12");
+    for (const bad of [null, "{x", JSON.stringify("short"), JSON.stringify(7), JSON.stringify("has spaces in it")]) expect(ownerIn(bad)).toBeNull();
+  });
+
+  it("merges data from before any sign-in, and otherwise takes the account's", () => {
+    const local = syncedIn({ hidden: [artist(1)], top: [artist(5)] });
+    const saved = syncedIn({ hidden: [artist(2)] });
+    // Never synced: what this browser had joins the account.
+    expect(adopt(local, saved, null).hidden.map((a) => a.id)).toEqual([id(1), id(2)]);
+    // Synced before (this account or another): the account's data wins, so removals stick and one
+    // person's data never lands in someone else's account.
+    expect(adopt(local, saved, "someone")).toEqual(saved);
+    expect(adopt(local, null, "someone")).toEqual(syncedIn({}));
+  });
+
+  it("takes an account's data into a browser, marks whose it is, and clears it on sign-out", () => {
+    const stored: Record<string, string | null> = { [TOP_KEY]: JSON.stringify([artist(5)]) };
+    const read = (key: string) => stored[key] ?? null;
+    const writes: string[] = [];
+    const write = (key: string, value: unknown) => {
+      writes.push(key);
+      stored[key] = value === null ? null : JSON.stringify(value);
+    };
+    const saved = syncedIn({ hidden: [artist(2)] });
+    expect(takeOver("owner-one", saved, read, write).top).toEqual([artist(5)]);
+    expect(ownerIn(read(OWNER_KEY))).toBe("owner-one");
+    writes.length = 0;
+    // Already in step with this account: nothing to write.
+    expect(takeOver("owner-one", takeOver("owner-one", saved, read, write), read, write)).toEqual(syncedFrom(read));
+    const before = writes.length;
+    takeOver("owner-one", syncedFrom(read), read, write);
+    expect(writes.length).toBe(before);
+    // Someone else signs in here: their account's data replaces it.
+    expect(takeOver("owner-two", syncedIn({}), read, write).top).toEqual([]);
+    expect(ownerIn(read(OWNER_KEY))).toBe("owner-two");
+    clearSynced(write);
+    expect([read(OWNER_KEY), read(TOP_KEY)]).toEqual([null, null]);
   });
 
   it("merges every result and hidden artist from both, and this browser's Top 5 when it has one", () => {
@@ -63,8 +116,9 @@ describe("accounts as stored", () => {
     expect([again.created, again.person.name, again.synced.top]).toEqual([5, "Ada", [artist(1)]]);
     await deleteAccount(kept, ADA.sub);
     expect(await readAccount(kept, ADA.sub)).toBeNull();
-    await saveSynced(kept, ADA, syncedIn({}));
-    expect((await readAccount(kept, ADA.sub))!.person).toEqual(ADA);
+    // A browser still signed in elsewhere can't bring it back.
+    expect(await saveSynced(kept, ADA, syncedIn({ top: [artist(1)] }))).toBeNull();
+    expect(await readAccount(kept, ADA.sub)).toBeNull();
   });
 });
 
@@ -96,7 +150,7 @@ describe("the account routes", () => {
 
   it("say when sign-in isn't set up, or storage isn't", async () => {
     vi.stubEnv("GOOGLE_CLIENT_ID", "");
-    expect((await call(accountRoute)).body).toEqual({ enabled: false, person: null, synced: null });
+    expect((await call(accountRoute)).body).toEqual({ enabled: false, person: null, owner: null, synced: null });
     expect((await call(signInRoute, { method: "POST", body: "{}" })).status).toBe(503);
     vi.stubEnv("GOOGLE_CLIENT_ID", CLIENT_ID);
     vi.stubEnv("NODE_ENV", "production");
@@ -106,7 +160,8 @@ describe("the account routes", () => {
   });
 
   it("sign in with a Google token, set the session, and answer who is signed in", async () => {
-    expect((await call(accountRoute)).body).toEqual({ enabled: true, person: null, synced: null });
+    const anonymous = await call(accountRoute);
+    expect([anonymous.body, anonymous.cookie]).toEqual([{ enabled: true, person: null, owner: null, synced: null }, null]);
     const signed = await call(signInRoute, { method: "POST", body: JSON.stringify({ credential: googleToken({ hd: "wisc.edu" }) }) });
     expect(signed.status).toBe(200);
     expect(signed.body.person).toEqual({ name: "Ada Lovelace", picture: "https://lh3.googleusercontent.com/a/photo", domain: "wisc.edu" });
@@ -115,8 +170,15 @@ describe("the account routes", () => {
     const me = await call(accountRoute, { signedIn: true });
     expect(me.body.person.name).toBe("Ada Lovelace");
     expect(me.body.synced.top).toEqual([]);
+    // An opaque ID for the account: the same for one person, not their Google ID.
+    expect(me.body.owner).toBe(ownerOf(ADA.sub, SECRET));
+    expect(signed.body.owner).toBe(me.body.owner);
+    expect(me.body.owner).not.toContain(ADA.sub);
+    expect(ownerOf(ADA.sub, "x".repeat(32))).not.toBe(me.body.owner);
+    // Once the account is gone (deleted elsewhere), the session is signed out.
     await store()!.del(`account:${ADA.sub}`);
-    expect((await call(accountRoute, { signedIn: true })).body.synced).toBeNull();
+    const stale = await call(accountRoute, { signedIn: true });
+    expect([stale.body, stale.cookie]).toEqual([{ enabled: true, person: null, owner: null, synced: null }, expect.stringContaining("Max-Age=0")]);
   });
 
   it("refuse sign-ins Google didn't confirm, odd bodies, other sites, and Google being away", async () => {
@@ -137,6 +199,7 @@ describe("the account routes", () => {
   });
 
   it("save synced data for whoever is signed in, checked and within a size", async () => {
+    await signedIn(store()!, ADA);
     const synced = { top: [artist(1)], hidden: [], games: {}, services: [], extra: "dropped" };
     const saved = await call(dataRoute, { method: "PUT", body: JSON.stringify(synced), signedIn: true });
     expect(saved.status).toBe(200);
@@ -147,6 +210,11 @@ describe("the account routes", () => {
     expect((await call(dataRoute, { method: "PUT", body: "{oops", signedIn: true })).status).toBe(400);
     expect((await call(dataRoute, { method: "PUT", body: "x".repeat(MAX_SYNCED + 1), signedIn: true })).status).toBe(413);
     expect((await call(dataRoute, { method: "PUT", body: "{}", signedIn: true, origin: "https://evil.example" })).status).toBe(403);
+    // A browser still signed in after the account was deleted can't bring it back.
+    await store()!.del(`account:${ADA.sub}`);
+    const gone = await call(dataRoute, { method: "PUT", body: JSON.stringify(synced), signedIn: true });
+    expect([gone.status, gone.cookie]).toEqual([401, expect.stringContaining("Max-Age=0")]);
+    expect(await readAccount(store()!, ADA.sub)).toBeNull();
   });
 
   it("delete an account and everything synced to it", async () => {

@@ -27,8 +27,13 @@ export async function signedIn(store: Store, person: Person, now = Date.now()): 
   return account;
 }
 
-export async function saveSynced(store: Store, person: Person, synced: Synced): Promise<Synced> {
-  const account = (await readAccount(store, person.sub)) ?? { person, created: Date.now() };
+/**
+ * Saves synced data to an account that exists; null when it doesn't (deleted, or expired), so a
+ * browser still signed in elsewhere can't bring a deleted account back.
+ */
+export async function saveSynced(store: Store, person: Person, synced: Synced): Promise<Synced | null> {
+  const account = await readAccount(store, person.sub);
+  if (!account) return null;
   await store.set(keyOf(person.sub), JSON.stringify({ ...account, person, synced }), TTL);
   return synced;
 }

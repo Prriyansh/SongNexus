@@ -1,4 +1,4 @@
-import { sessionCookie, sessionValue, verifyGoogle } from "@/discover/lib/auth";
+import { ownerOf, sessionCookie, sessionValue, verifyGoogle } from "@/discover/lib/auth";
 import { signedIn } from "@/discover/lib/accounts";
 import { LIMITS, tooMany } from "@/discover/lib/limits";
 import { bodyOf } from "../../games/request";
@@ -21,7 +21,11 @@ export async function POST(request: Request) {
   if (!person) return refuse(401, "Google didn’t confirm that sign-in.");
   const account = await signedIn(found.store, person);
   return reply(
-    { person: { name: person.name, picture: person.picture, domain: person.domain }, synced: account.synced },
+    {
+      person: { name: person.name, picture: person.picture, domain: person.domain },
+      owner: ownerOf(person.sub, found.secret),
+      synced: account.synced,
+    },
     200,
     { "Set-Cookie": sessionCookie(sessionValue(person, found.secret)) },
   );

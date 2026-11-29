@@ -3,7 +3,7 @@
 import { Check, X } from "lucide-react";
 import { useState } from "react";
 import { checkAnswer } from "../api";
-import { longDate } from "../lib/days";
+import { longDate, todayNumber } from "../lib/days";
 import { GAME_INFO, GAMES_KEY, resultsIn, scoreText, withResult, type Quiz, type QuizQuestion } from "../lib/game-info";
 import { readStored, writeStored } from "../lib/stored";
 import type { ArtistRef, Reason } from "../lib/types";
@@ -38,7 +38,7 @@ export default function QuizGame({ game, day, questions }: { game: Quiz; day: nu
   const finish = () => {
     const misses = answered.filter((a) => !a.correct).length;
     const answers = answered.map((a) => a.choice);
-    writeStored(GAMES_KEY, withResult(readStored(GAMES_KEY), game, day, { score: misses, gaveUp: false, submitted: false, answers }));
+    writeStored(GAMES_KEY, withResult(readStored(GAMES_KEY), game, day, { score: misses, gaveUp: false, submitted: false, answers, played: todayNumber() }));
   };
 
   if (done)

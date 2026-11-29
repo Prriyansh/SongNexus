@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }), usePa
 import AccountSync, { ACCOUNT_CHANGED, SYNC_DELAY_MS } from "../components/AccountSync";
 import ForYouShelf from "../components/ForYouShelf";
 import You, { GOOGLE_SCRIPT } from "../components/You";
-import { syncedIn, topIn, TOP_KEY } from "../lib/account-data";
+import { OWNER_KEY, syncedIn, topIn, TOP_KEY } from "../lib/account-data";
 import { GAMES_KEY, resultsIn } from "../lib/game-info";
 import { hiddenArtistsIn, HIDDEN_KEY, PROFILE_KEY, writeStored } from "../lib/stored";
 import { all, box, click, control, find, mount, press, render, type, unmount } from "./dom";
@@ -99,6 +99,55 @@ describe("keeping data in step", () => {
     expect(saves()).toHaveLength(2);
   });
 
+  it("takes the account's data on arrival once in step, so a removal made elsewhere sticks", async () => {
+    localStorage.setItem(OWNER_KEY, JSON.stringify("owner-abc123"));
+    localStorage.setItem(HIDDEN_KEY, JSON.stringify([artist(1), artist(2)]));
+    handlers["/api/discover/account"] = () => ({ enabled: true, person: ADA, owner: "owner-abc123", synced: syncedIn({ hidden: [artist(2)] }) });
+    handlers["/api/discover/account/data"] = (_m, body) => ({ synced: body });
+    await render(<AccountSync />);
+    await flush();
+    expect(hiddenArtistsIn(localStorage.getItem(HIDDEN_KEY))).toEqual([artist(2)]);
+    expect(saves()).toEqual([]);
+  });
+
+  it("drops what another account left in this browser", async () => {
+    localStorage.setItem(OWNER_KEY, JSON.stringify("someone-else1"));
+    localStorage.setItem(TOP_KEY, JSON.stringify([artist(9)]));
+    handlers["/api/discover/account"] = () => ({ enabled: true, person: ADA, owner: "owner-abc123", synced: syncedIn({}) });
+    await render(<AccountSync />);
+    await flush();
+    expect(topIn(localStorage.getItem(TOP_KEY))).toEqual([]);
+    expect(JSON.parse(localStorage.getItem(OWNER_KEY)!)).toBe("owner-abc123");
+  });
+
+  it("stops saving once a failed save finds the account gone, without retrying in a loop", async () => {
+    let person: typeof ADA | null = ADA;
+    handlers["/api/discover/account"] = () => ({ enabled: true, person, owner: person && "owner-abc123", synced: person && syncedIn({}) });
+    handlers["/api/discover/account/data"] = () => {
+      person = null;
+      return 401;
+    };
+    localStorage.setItem(TOP_KEY, JSON.stringify([artist(1)]));
+    await render(<AccountSync />);
+    await flush();
+    await act(() => vi.advanceTimersByTimeAsync(SYNC_DELAY_MS * 5));
+    expect(saves()).toHaveLength(1);
+    await act(async () => writeStored(TOP_KEY, [artist(2)]));
+    await act(() => vi.advanceTimersByTimeAsync(SYNC_DELAY_MS));
+    expect(saves()).toHaveLength(1);
+  });
+
+  it("keeps going when a failed save can't check the account either", async () => {
+    let calls = 0;
+    handlers["/api/discover/account"] = () => (++calls === 1 ? { enabled: true, person: ADA, owner: "owner-abc123", synced: syncedIn({}) } : 500);
+    handlers["/api/discover/account/data"] = () => 500;
+    localStorage.setItem(TOP_KEY, JSON.stringify([artist(1)]));
+    await render(<AccountSync />);
+    await flush();
+    await flush();
+    expect([saves().length, calls]).toEqual([1, 2]);
+  });
+
   it("ignores an account that can't be read, and stops when it leaves", async () => {
     handlers["/api/discover/account"] = () => 500;
     await render(<AccountSync />);
@@ -135,7 +184,7 @@ describe("the You page", () => {
     const id = google();
     localStorage.setItem(TOP_KEY, JSON.stringify([artist(1)]));
     handlers["/api/discover/account"] = () => ({ enabled: true, person: null, synced: null });
-    handlers["/api/discover/account/session"] = (method) => (method === "POST" ? { person: ADA, synced: syncedIn({ hidden: [artist(2)] }) } : { signedOut: true });
+    handlers["/api/discover/account/session"] = (method) => (method === "POST" ? { person: ADA, owner: "owner-abc123", synced: syncedIn({ hidden: [artist(2)] }) } : { signedOut: true });
     handlers["/api/discover/account/data"] = (_m, body) => ({ synced: body });
     const told = vi.fn();
     window.addEventListener(ACCOUNT_CHANGED, told);
@@ -152,9 +201,12 @@ describe("the You page", () => {
     expect(hiddenArtistsIn(localStorage.getItem(HIDDEN_KEY))).toEqual([artist(2)]);
     expect((saves()[0].body as { top: unknown }).top).toEqual([artist(1)]);
     expect(told).toHaveBeenCalled();
+    expect(JSON.parse(localStorage.getItem(OWNER_KEY)!)).toBe("owner-abc123");
     await click(control("Sign out"));
     await flush();
     expect(id.disableAutoSelect).toHaveBeenCalled();
+    // The account's data leaves this browser with the person.
+    expect([localStorage.getItem(HIDDEN_KEY), localStorage.getItem(TOP_KEY), localStorage.getItem(OWNER_KEY)]).toEqual([null, null, null]);
     expect(box.querySelector(".dx-google")).not.toBeNull();
     window.removeEventListener(ACCOUNT_CHANGED, told);
   });

@@ -1,7 +1,7 @@
 import { syncedIn } from "@/discover/lib/account-data";
 import { MAX_SYNCED, saveSynced } from "@/discover/lib/accounts";
 import { LIMITS, tooMany } from "@/discover/lib/limits";
-import { ready, refuse, reply } from "../shared";
+import { accountGone, ready, refuse, reply } from "../shared";
 
 // Saves the signed-in person's synced data (games, hidden artists, Top 5, services), checked first.
 export async function PUT(request: Request) {
@@ -18,5 +18,6 @@ export async function PUT(request: Request) {
   } catch {
     return refuse(400, "That isn’t data Song Nexus keeps.");
   }
-  return reply({ synced: await saveSynced(found.store, found.person, syncedIn(body)) });
+  const synced = await saveSynced(found.store, found.person, syncedIn(body));
+  return synced ? reply({ synced }) : accountGone();
 }

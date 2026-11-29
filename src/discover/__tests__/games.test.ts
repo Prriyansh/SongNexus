@@ -16,7 +16,7 @@ import {
   withResult,
 } from "../lib/game-info";
 import { chainSteps, checkAnswer, linkReason, MADE_KEPT, puzzleOf, quizMisses, quizOf, scoreOf } from "../lib/games";
-import { cleanName, readBoard, submitScore } from "../lib/leaderboard";
+import { cleanName, lateness, readBoard, submitScore } from "../lib/leaderboard";
 import { findPath } from "../lib/paths";
 import { graph } from "../lib/server";
 import { memoryStore, redisStore, store } from "../lib/store";
@@ -187,6 +187,17 @@ describe("results kept in a browser", () => {
     expect(statsOf(gaveUp).wins).toBe(0);
   });
 
+  it("counts a streak by the days games were played, not the archive days they were for", () => {
+    const archive = resultsIn(
+      JSON.stringify({ connect: { [DAY - 3]: { score: 3, played: DAY }, [DAY - 2]: { score: 3, played: DAY }, [DAY - 1]: { score: 3, played: -1 } } }),
+    );
+    expect(archive.connect[DAY - 3].played).toBe(DAY);
+    expect(archive.connect[DAY - 1].played).toBeUndefined();
+    // Two archive games played today count as today; the one with no valid day counts as its own.
+    expect(streakOf(archive, DAY)).toBe(2);
+    expect(statsOf(archive).days).toBe(2);
+  });
+
   it("names games, scores and players", () => {
     expect(isGame("connect")).toBe(true);
     expect(isGame("chess")).toBe(false);
@@ -269,6 +280,22 @@ describe("leaderboards", () => {
     expect(cleanName("  Ada   Lovelace ")).toBe("Ada Lovelace");
     expect(cleanName("Zoë_O'Brien-2")).toBe("Zoë_O'Brien-2");
     for (const bad of [7, "A", "x".repeat(25), "<script>", "visit www.site", "me.com", "http fan"]) expect(cleanName(bad)).toBeNull();
+  });
+
+  it("keeps a late score for an archive day whole, after the day's own scores on a tie", async () => {
+    const kept = memoryStore();
+    const start = DAY * 86_400_000;
+    await submitScore(kept, "connect", DAY, "late", "Late", 4, start + 12 * 86_400_000);
+    await submitScore(kept, "connect", DAY, "early", "On the day", 4, start + 1000);
+    await submitScore(kept, "connect", DAY, "five", "Five", 5, start);
+    expect((await readBoard(kept, "connect", DAY, "late")).entries).toEqual([
+      { name: "On the day", score: 4 },
+      { name: "Late", score: 4 },
+      { name: "Five", score: 5 },
+    ]);
+    expect(lateness(DAY, start - 5)).toBe(0);
+    expect(lateness(DAY, start + 3650 * 86_400_000)).toBeLessThan(1);
+    expect(lateness(DAY, start + 2 * 86_400_000)).toBeGreaterThan(lateness(DAY, start + 86_400_000));
   });
 
   it("ranks lower scores first, ties by who finished first, one entry per player", async () => {

@@ -81,7 +81,7 @@ describe("Connect", () => {
     expect(find("label").textContent).toBe("Who did Middle work with?");
     await pick("End");
     expect(box.textContent).toContain("You connected them in 2 steps, as few as possible.");
-    expect(stored().connect[DAY]).toEqual({ score: 2, gaveUp: false, submitted: false, answers: [START.id, MID.id, END.id] });
+    expect(stored().connect[DAY]).toEqual({ score: 2, gaveUp: false, submitted: false, answers: [START.id, MID.id, END.id], played: expect.any(Number) });
     expect(control("Copy my result")).toBeTruthy();
     expect(all("a").some((a) => a.getAttribute("href")!.startsWith("/discover/six-degrees?from="))).toBe(true);
   });
@@ -166,7 +166,7 @@ describe("a quiz", () => {
     await click(option("Middle"));
     await settle();
     await click(control("See my score"));
-    expect(stored().link[DAY]).toEqual({ score: 1, gaveUp: false, submitted: false, answers: [MID.id, OTHER.id, MID.id] });
+    expect(stored().link[DAY]).toEqual({ score: 1, gaveUp: false, submitted: false, answers: [MID.id, OTHER.id, MID.id], played: expect.any(Number) });
     expect(box.textContent).toContain("You got 2 of 3 right.");
   });
 

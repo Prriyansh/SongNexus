@@ -74,6 +74,12 @@ export async function verifyGoogle(
 
 const sign = (data: string, secret: string) => createHmac("sha256", secret).update(data).digest("base64url");
 
+/**
+ * An opaque ID for an account, the same every time for one person on one deployment, that says
+ * nothing about them elsewhere. A browser keeps it to know whose data it holds.
+ */
+export const ownerOf = (sub: string, secret: string) => sign(`owner:${sub}`, secret).slice(0, 22);
+
 /** A session cookie's value: the person and when it ends, signed with the server's secret. */
 export function sessionValue(person: Person, secret: string, now = Date.now()): string {
   const data = base64url(JSON.stringify({ ...person, exp: now + SESSION_DAYS * 86_400_000 }));

@@ -139,10 +139,12 @@ describe("Around You", () => {
     localStorage.setItem(SERVICES_KEY, JSON.stringify([{ service: "listenbrainz", user: "rob" }]));
     handlers["/api/discover/listening"] = (_m, _u, _b, signal) =>
       new Promise((_, reject) => signal!.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))));
-    handlers["/api/discover/communities"] = () => ({ joined: [], campus: "campus:a.edu", signedIn: true });
-    await render(<AroundYou countries={COUNTRIES} looking={null} />);
+    handlers["/api/discover/communities"] = (_m, url) =>
+      url.searchParams.get("id") ? view({ recap: null }) : { joined: [], campus: "campus:a.edu", signedIn: true };
+    await render(<AroundYou countries={COUNTRIES} looking="country:SE" />);
     await settle();
     expect(control("Join a.edu and share my artists").hasAttribute("disabled")).toBe(true);
+    expect(control("Join and share my artists").hasAttribute("disabled")).toBe(true);
     await unmount();
     mount();
     handlers["/api/discover/communities"] = () => 503;

@@ -64,11 +64,13 @@ function Chart({ view }: { view: CommunityView }) {
 type CardProps = {
   view: CommunityView;
   signedIn: boolean;
+  /** Listening is still loading, so sharing now would leave artists out. */
+  waiting: boolean;
   share: () => Promise<void>;
   leave: () => Promise<void>;
 };
 
-function Card({ view, signedIn, share, leave }: CardProps) {
+function Card({ view, signedIn, waiting, share, leave }: CardProps) {
   const [busy, setBusy] = useState(false);
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -90,7 +92,7 @@ function Card({ view, signedIn, share, leave }: CardProps) {
         </div>
         <div className="dx-story-actions">
           {signedIn && (
-            <button type="button" className="dx-button" disabled={busy} onClick={() => void run(share)}>
+            <button type="button" className="dx-button" disabled={busy || waiting} onClick={() => void run(share)}>
               {view.joined ? "Share my artists again" : "Join and share my artists"}
             </button>
           )}
@@ -129,6 +131,7 @@ export default function AroundYou({ looking, countries }: { looking: string | nu
     return () => controller.abort();
   }, [looking, version]);
 
+  const waiting = connected.some((c) => !heard[keyOf(c)]);
   const mine = () => myArtists(connected, heard, favourites, top).slice(0, SHARED);
   const act = (action: () => Promise<unknown>) => async () => {
     try {
@@ -144,11 +147,11 @@ export default function AroundYou({ looking, countries }: { looking: string | nu
       key={view.id}
       view={view}
       signedIn={overview?.signedIn ?? false}
+      waiting={waiting}
       share={act(() => joinCommunity(view.id, mine()))}
       leave={act(() => leaveCommunity(view.id))}
     />
   );
-  const waiting = connected.some((c) => !heard[keyOf(c)]);
   const campusJoined = overview?.joined.some((v) => v.id === overview.campus);
 
   return (

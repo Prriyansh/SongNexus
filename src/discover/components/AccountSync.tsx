@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { account, saveSynced } from "../api";
-import { mergeSynced, sameSynced, syncedFrom, writeSynced } from "../lib/account-data";
+import { syncedFrom, takeOver } from "../lib/account-data";
 import { readStored, subscribeStored, writeStored } from "../lib/stored";
 
 /** Told when someone signs in or out on this page, so syncing starts or stops. */
@@ -11,8 +11,9 @@ export const ACCOUNT_CHANGED = "song-nexus-account";
 export const SYNC_DELAY_MS = 1500;
 
 /**
- * Keeps a signed-in person's games, hidden artists, Top 5 and services in step: on arrival the
- * account's are merged into this browser's, and later changes here are saved to the account.
+ * Keeps a signed-in person's games, hidden artists, Top 5 and services in step: on arrival this
+ * browser takes the account's (merging in what it had before any sign-in), and later changes here
+ * are saved to the account.
  * Draws nothing.
  */
 export default function AccountSync() {
@@ -28,20 +29,24 @@ export default function AccountSync() {
       if (!signedIn || text === saved) return;
       saved = text;
       saveSynced(current).catch(() => {
-        saved = ""; // try again with the next change
+        // Try again with the next change. Meanwhile see whether the account is still there: a
+        // deleted one signs this browser out. Only the status is read, so a server that keeps
+        // failing can't start a loop of saves.
+        saved = "";
+        account()
+          .then(({ person }) => void (signedIn = person !== null))
+          .catch(() => {});
       });
     };
     const check = () => {
       controller.abort();
       controller = new AbortController();
       account(controller.signal)
-        .then(({ person, synced }) => {
+        .then(({ person, owner, synced }) => {
           signedIn = person !== null;
           if (!person) return;
-          const local = syncedFrom(readStored);
-          const merged = synced ? mergeSynced(local, synced) : local;
           saved = synced ? JSON.stringify(synced) : "";
-          if (!sameSynced(merged, local)) writeSynced(merged, writeStored);
+          takeOver(owner!, synced, readStored, writeStored);
           save();
         })
         .catch(() => {});

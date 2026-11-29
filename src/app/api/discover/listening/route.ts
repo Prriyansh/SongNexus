@@ -20,7 +20,9 @@ export async function GET(request: Request) {
       { headers: { "Cache-Control": "private, max-age=600" } },
     );
   } catch (error) {
-    const { message, status } = error as ListeningError;
-    return Response.json({ error: message }, { status });
+    if (error instanceof ListeningError) return Response.json({ error: error.message }, { status: error.status });
+    // Anything else is a reply we didn't expect: logged here, never shown raw.
+    console.error(`[listening] ${service} reply couldn’t be read: ${(error as Error).name}`);
+    return Response.json({ error: "That service sent something unexpected. Try again later." }, { status: 502 });
   }
 }
