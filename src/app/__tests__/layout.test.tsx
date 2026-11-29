@@ -17,4 +17,12 @@ describe("root layout", () => {
     expect(body.props.suppressHydrationWarning).toBe(true);
     expect(body.props.className).toBe("inter");
   });
+
+  it("puts the walkthrough beside the app, outside #root, so it can make the app inert", async () => {
+    const { default: RootLayout } = await import("../layout");
+    const { default: Tour } = await import("@/frontend/components/Tour");
+    const html = RootLayout({ children: "page" } as never) as ReactElement<{ children: ReactElement<{ children: ReactElement<{ id?: string }>[] }> }>;
+    const [root, tour] = html.props.children.props.children;
+    expect([root.props.id, tour.type]).toEqual(["root", Tour]);
+  });
 });

@@ -3,7 +3,8 @@
 Discover: the people behind the music and how they connect. It is its own area at `/discover`, with
 the app's sidebar. It imports nothing from `src/frontend` or `src/lib`. The one link the other way is
 `components/SidebarLinks.tsx`, which `src/frontend/components/AppFrame.tsx` puts at the end of the sidebar;
-`components/DiscoverShell.tsx` draws the same sidebar around Discover's pages (a test compares them).
+`components/DiscoverShell.tsx` draws the same sidebar around Discover's pages (a test compares them),
+and a top bar whose Tour button starts the app-wide walkthrough by sending the same event as the app's.
 
 ## Pages (in `src/app/discover/`)
 

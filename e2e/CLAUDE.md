@@ -25,5 +25,11 @@ started yourself, start it with that set: `SONG_NEXUS_MEMORY_STORE=1 npx next st
 - `tests/features.spec.mjs` — Stories, Ask, For you, the games (to the leaderboard), Library, Friend
   paths, You and Around You as someone uses them; the health check, security headers, and personal
   pages kept out of search engines.
+- `tests/tour.spec.mjs` — the walkthrough on a first visit, all the way through both halves of the
+  app (every step lit, the menu standing in for the sidebar on a phone), the Tour button, Back, ✕
+  and Esc. The app's own data routes are answered as busy, so nothing reaches the internet.
+
+Every other test starts as a returning visitor, so the walkthrough doesn't open over it;
+`test.use({ firstVisit: true })` is a first visit.
 
 Files are `.mjs` so the app's type check, which has no browser packages, leaves them alone.

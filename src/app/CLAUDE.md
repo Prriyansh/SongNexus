@@ -6,7 +6,8 @@ Next.js App Router entry points.
 
 - `layout.tsx` — root HTML. Loads Inter and the frontend stylesheets in order
   (`styles.css` → `product.css` → `integration.css`; the order matters). Wraps children in
-  `<div id="root">`, which `frontend/components/Modal.tsx` marks inert while a dialog is open.
+  `<div id="root">`, which `frontend/components/Modal.tsx` marks inert while a dialog is open. The
+  walkthrough (`frontend/components/Tour.tsx`, with `tour.css`) sits beside it, for every page.
 - `page.tsx` — renders `frontend/ClientApp`, which loads the app with `ssr: false` (it reads
   `window.location` and `localStorage` on first render).
 - `favicon.ico` — the site icon (Next serves it automatically).

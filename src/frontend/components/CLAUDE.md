@@ -5,8 +5,15 @@ React components for Helen's screens. Markup and class names follow her design; 
 
 ## Files at this level
 
-- `AppFrame.tsx` — the sidebar (one entry per page, plus Discover's links), the top bar and the
-  footer crediting every data source.
+- `AppFrame.tsx` — the sidebar (one entry per page, plus Discover's links), the top bar (with the
+  Tour button) and the footer crediting every data source.
+- `Tour.tsx` — the walkthrough (steps in `../tour.ts`). Rendered once by `app/layout.tsx`, beside
+  `#root`, which it makes inert while it runs. It dims the page, lights each step's part (clicking it
+  moves on, as Next does) with a bubble beside it, and follows it as the page moves. It moves between
+  the app's pages without a reload (pushState and a popstate the app already handles) and to Discover
+  with one, carrying on from sessionStorage. It opens by itself once on a first visit to `/`, `/about`
+  or `/discover` (in the app, after first-visit setup, which starts it), and from either Tour button.
+  ✕, Esc and "Not now" close it; arrow keys move.
 - `Explore.tsx` — the Explore page: pickers, selected cards, song analysis or artist facts,
   `ComparisonDetails`, the graph and "What connects them?" (wording in `../explore-text.ts`).
   Song pickers search the sound dataset first and open the MusicBrainz version of the pick.

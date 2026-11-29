@@ -28,9 +28,12 @@ async function ready(page) {
 export const test = base.extend({
   /** Errors a test expects: patterns added here are not failures. */
   allowed: async ({}, provide) => provide([]),
-  page: async ({ page, baseURL, allowed }, provide) => {
+  /** A first visit, when the walkthrough opens by itself. Off unless a test asks, so it covers nothing. */
+  firstVisit: [false, { option: true }],
+  page: async ({ page, baseURL, allowed, firstVisit }, provide) => {
     const errors = [];
     const outside = [];
+    if (!firstVisit) await page.addInitScript(() => localStorage.setItem("song-nexus-tour-seen", "1"));
     page.on("pageerror", (error) => errors.push(String(error)));
     page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
     await page.route(

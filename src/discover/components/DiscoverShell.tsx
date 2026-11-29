@@ -2,6 +2,7 @@
 
 import {
   ChevronRight,
+  CircleHelp,
   CircleUserRound,
   Compass,
   Menu,
@@ -15,6 +16,12 @@ import { Suspense, useEffect, useRef, useState, type MouseEvent, type ReactNode 
 import AccountSync from "./AccountSync";
 import { currentLink, SidebarLinks } from "./SidebarLinks";
 import { AppLink } from "./parts";
+
+/**
+ * Starts the walkthrough, which the root layout runs for both halves of the app (TOUR_EVENT in
+ * src/frontend/tour.ts; a test clicks this button and listens for that).
+ */
+const TOUR_EVENT = "song-nexus:tour";
 
 // The app's own screens, as its sidebar lists them (PAGES in src/frontend/components/AppFrame.tsx).
 const APP_LINKS = [
@@ -144,6 +151,17 @@ export default function DiscoverShell({ children, accounts = false }: { children
                 <CurrentTitle />
               </Suspense>
             </strong>
+          </div>
+          <div className="topbar-right">
+            <button
+              type="button"
+              className="tour-button"
+              aria-label="Take the tour"
+              onClick={() => window.dispatchEvent(new Event(TOUR_EVENT))}
+            >
+              <CircleHelp size={17} aria-hidden="true" />
+              <span>Tour</span>
+            </button>
           </div>
         </header>
         {accounts && <AccountSync />}

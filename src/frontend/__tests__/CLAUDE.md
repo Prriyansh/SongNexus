@@ -47,6 +47,10 @@ Vitest tests for the frontend. Run with `npm test` from the repository root.
 - Edge files for inputs the ordinary tests don't send: `logic-edges.test.ts` (the small helpers:
   odd files, oversize lists, missing fields), `graph-edges.test.ts` (comparison graph and layout),
   `map-edges.test.ts` (both maps' detail and discoveries), `connection-web-edges.test.ts`.
+- `tour.test.ts`, `tour-ui.test.tsx`, `tour-pages.test.tsx` — the walkthrough: its steps and placing
+  its bubble; the component in a stand-in page (opening once, the Tour button, lighting and following
+  each part, moving between pages, keys, closing); and every step's part found on the real pages, so
+  a page change can't leave it pointing at nothing.
 - `CLAUDE.md` — this guide.
 
 ## Patterns

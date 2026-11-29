@@ -5,6 +5,8 @@ import "@/frontend/styles.css";
 import "@/frontend/product.css";
 import "@/frontend/integration.css";
 import "@/frontend/connection-web.css";
+import "@/frontend/tour.css";
+import Tour from "@/frontend/components/Tour";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -22,6 +24,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           before React loads; don't report those as hydration mismatches. */}
       <body className={inter.className} suppressHydrationWarning>
         <div id="root">{children}</div>
+        {/* The walkthrough, beside the app so it can make the app inert while it runs. */}
+        <Tour />
       </body>
     </html>
   );
