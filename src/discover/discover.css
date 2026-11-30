@@ -53,9 +53,6 @@
 .dx-shell .nav-caption {
   color: #918c97;
 }
-.dx-shell .sidebar {
-  overflow-y: auto;
-}
 
 .dx-main {
   display: flex;

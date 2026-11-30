@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import { ChevronRight, CircleHelp, CircleUserRound, Compass, Menu, Music2, Network, Share2, Users } from 'lucide-react';
 import { SidebarLinks } from '@/discover/components/SidebarLinks';
+import { useSidebarPlace } from '@/discover/components/useSidebarPlace';
 import type { Route } from '../routing';
 import { TOUR_EVENT } from '../tour';
 
@@ -20,6 +21,7 @@ export const pageName = (page: Page) => PAGES.find((p) => p.page === page)!.name
 type SidebarProps = { page: Page; open: boolean; onClose: () => void; onNavigate: (page: Page) => void };
 
 export function Sidebar({ page, open, onClose, onNavigate }: SidebarProps) {
+  useSidebarPlace(page);
   return (
     <>
       <div className={`sidebar-backdrop ${open ? 'visible' : ''}`} onClick={onClose} />

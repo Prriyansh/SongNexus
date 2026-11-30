@@ -6,7 +6,8 @@ React components for Helen's screens. Markup and class names follow her design; 
 ## Files at this level
 
 - `AppFrame.tsx` — the sidebar (one entry per page, plus Discover's links), the top bar (with the
-  Tour button) and the footer crediting every data source.
+  Tour button) and the footer crediting every data source. The sidebar's links scroll between its logo
+  and its foot, with no scrollbar (`../integration.css`, for Discover's sidebar too).
 - `Tour.tsx` — the walkthrough (steps in `../tour.ts`). Rendered once by `app/layout.tsx`, beside
   `#root`, which it makes inert while it runs. It dims the page, lights each step's part (clicking it
   moves on, as Next does) with a bubble beside it, and follows it as the page moves. It moves between

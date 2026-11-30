@@ -117,7 +117,7 @@ body:has(.app-shell.is-connection-web) {
 .is-connection-web .page-column {
   display:flex; flex-direction:column; height:100%; min-height:0; overflow:hidden;
 }
-.is-connection-web .sidebar { height:100%; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+.is-connection-web .sidebar { height:100%; min-height:0; }
 .is-connection-web .topbar { position:relative; flex:0 0 56px; height:56px; }
 .is-connection-web .web-main-content {
   display:flex; flex:1 1 0; flex-direction:column; width:100%; max-width:none;

@@ -117,7 +117,9 @@ export default function Tour() {
       const box = found?.getBoundingClientRect();
       const onScreen = !box || (box.top >= 0 && box.left >= 0 && box.bottom <= window.innerHeight && box.right <= window.innerWidth);
       // At once, so it's lit where it lands rather than where it was mid-scroll.
-      if (!onScreen) found!.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+      // The sidebar's links scroll inside it, so one can be on the screen yet scrolled out of sight.
+      const inSidebar = !!found?.closest('.sidebar-navigation');
+      if (!onScreen || inSidebar) found!.scrollIntoView({ block: inSidebar ? 'nearest' : 'center', inline: 'nearest', behavior: 'instant' });
       measure();
       follow = window.setInterval(measure, 250);
     };

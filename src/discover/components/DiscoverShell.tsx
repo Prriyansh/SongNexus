@@ -16,6 +16,7 @@ import { Suspense, useEffect, useRef, useState, type MouseEvent, type ReactNode 
 import AccountSync from "./AccountSync";
 import { currentLink, SidebarLinks } from "./SidebarLinks";
 import { AppLink } from "./parts";
+import { useSidebarPlace } from "./useSidebarPlace";
 
 /**
  * Starts the walkthrough, which the root layout runs for both halves of the app (TOUR_EVENT in
@@ -31,7 +32,11 @@ const APP_LINKS = [
   { href: "/compare/artists", label: "Explore", Icon: Compass },
 ];
 
-const CurrentLinks = () => <SidebarLinks pathname={usePathname()} />;
+function CurrentLinks() {
+  const pathname = usePathname();
+  useSidebarPlace(pathname);
+  return <SidebarLinks pathname={pathname} />;
+}
 const CurrentTitle = () => currentLink(usePathname())?.label ?? "Discover";
 
 /** Tells the shell a new page has arrived. */

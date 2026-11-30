@@ -1,8 +1,9 @@
 # src/discover/
 
 Discover: the people behind the music and how they connect. It is its own area at `/discover`, with
-the app's sidebar. It imports nothing from `src/frontend` or `src/lib`. The one link the other way is
-`components/SidebarLinks.tsx`, which `src/frontend/components/AppFrame.tsx` puts at the end of the sidebar;
+the app's sidebar. It imports nothing from `src/frontend` or `src/lib`. The only links the other way are
+`components/SidebarLinks.tsx`, which `src/frontend/components/AppFrame.tsx` puts at the end of the sidebar,
+and `components/useSidebarPlace.ts`, which keeps how far the sidebar is scrolled from page to page;
 `components/DiscoverShell.tsx` draws the same sidebar around Discover's pages (a test compares them),
 and a top bar whose Tour button starts the app-wide walkthrough by sending the same event as the app's.
 
@@ -133,7 +134,8 @@ from its own Google Workspace domain.
 `npm test` runs everything in `__tests__/`: `graph`, `views`, `helpers` and `api` (logic and routes),
 `properties` (rules checked on made-up catalogs, and paths against a plain search of every one),
 `catalog` (the committed file), `pages` (a spread of every kind of page, rendered whole, with every
-link on it followed), `components`, `shell` and `web` (controls, in jsdom) and `sidebar`.
+link on it followed), `components`, `shell` and `web` (controls, in jsdom), `sidebar` and
+`sidebar-place` (how far it is scrolled).
 `sparse-pages` renders pages from a made-up catalog with what the real one lacks (undated albums,
 a photo without an author); `corners` and `corners-ui` cover the remaining small cases, so every
 line and branch is tested. `stories` finds each kind of story in a made-up catalog built by name
