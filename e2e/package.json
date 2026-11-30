@@ -3,7 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "playwright test"
+    "test": "playwright test",
+    "build:connected": "node connected/build.mjs",
+    "test:connected": "playwright test --config connected.config.mjs",
+    "test:live": "playwright test --config live.config.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",

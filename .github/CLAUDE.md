@@ -14,3 +14,5 @@ GitHub configuration.
   `song-compare`).
   Keep it matching the scripts in `package.json`. No secrets are needed: the tests mock
   MusicBrainz and Deezer, and the build makes no network calls.
+- `workflows/discover.yml` — the browser tests of the whole app, twice (`plain`: no settings;
+  `connected`: every setting, with stand-ins for the services), and the catalog export's tests.

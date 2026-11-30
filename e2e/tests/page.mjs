@@ -12,7 +12,7 @@ export const WEB = `/discover/connections?artist=${KENDRICK}`;
 
 /** Where pictures are hot-linked from. Nothing else outside may be asked. */
 const PICTURES =
-  /^https:\/\/((upload|thumb)\.wikimedia\.org|coverartarchive\.org|[a-z0-9.]*archive\.org)\//;
+  /^https:\/\/((upload|thumb)\.wikimedia\.org|coverartarchive\.org|[a-z0-9.]*archive\.org|lh3\.googleusercontent\.com|i\.scdn\.co|i\.ytimg\.com)\//;
 const PIXEL = Buffer.from("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", "base64");
 
 /** Waits until React has taken over everything on the page, so nothing done to it is lost. */

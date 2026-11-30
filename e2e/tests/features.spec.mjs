@@ -1,56 +1,8 @@
 // Discover's newer features, used as people use them: Stories, Ask, For you, the games, Library,
 // Friend paths, You and Around You, plus what a deployment shows of itself.
 import AxeBuilder from "@axe-core/playwright";
-import { deflateRawSync } from "node:zlib";
 import { ABBA, expect, KENDRICK, seen, TAYLOR, test } from "./page.mjs";
-
-/** A zip file as music apps hand people their data: each file deflated. */
-function zipOf(files) {
-  const locals = [];
-  const central = [];
-  let offset = 0;
-  for (const [name, data] of files) {
-    const raw = Buffer.from(data);
-    const packed = deflateRawSync(raw);
-    const title = Buffer.from(name);
-    const local = Buffer.alloc(30);
-    local.writeUInt32LE(0x04034b50, 0);
-    local.writeUInt16LE(8, 8);
-    local.writeUInt32LE(packed.length, 18);
-    local.writeUInt32LE(raw.length, 22);
-    local.writeUInt16LE(title.length, 26);
-    locals.push(local, title, packed);
-    const entry = Buffer.alloc(46);
-    entry.writeUInt32LE(0x02014b50, 0);
-    entry.writeUInt16LE(8, 10);
-    entry.writeUInt32LE(packed.length, 20);
-    entry.writeUInt32LE(raw.length, 24);
-    entry.writeUInt16LE(title.length, 28);
-    entry.writeUInt32LE(offset, 42);
-    central.push(entry, title);
-    offset += 30 + title.length + packed.length;
-  }
-  const directory = Buffer.concat(central);
-  const end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50, 0);
-  end.writeUInt16LE(files.length, 8);
-  end.writeUInt16LE(files.length, 10);
-  end.writeUInt32LE(directory.length, 12);
-  end.writeUInt32LE(offset, 16);
-  return Buffer.concat([...locals, directory, end]);
-}
-
-/** Spotify's account data, as its zip holds it: plays of each artist, the first of each too short to count. */
-function spotifyData() {
-  const plays = [];
-  for (const [artist, count] of [["Taylor Swift", 12], ["Kendrick Lamar", 8], ["SZA", 5], ["A band no one knows", 3]])
-    for (let i = 0; i < count; i++)
-      plays.push({ endTime: "2025-0" + (1 + (i % 9)) + "-1" + (i % 9) + " 20:00", artistName: artist, trackName: "Song " + i, msPlayed: i === 0 ? 9000 : 200000 });
-  return zipOf([
-    ["Spotify Account Data/StreamingHistory_music_0.json", JSON.stringify(plays)],
-    ["Spotify Account Data/Userdata.json", JSON.stringify({ username: "someone" })],
-  ]);
-}
+import { spotifyZip, zipOf } from "./zip.mjs";
 
 /** A Google Takeout of YouTube history: two plays in YouTube Music, one other video. */
 function takeout() {
@@ -205,7 +157,7 @@ test.describe("Library and Friend paths", () => {
 
   test("Library imports Spotify, YouTube Music and Apple Music data files and puts them together", async ({ page }) => {
     await page.goto("/discover/library?app=spotify");
-    await page.getByLabel("Choose your Spotify file").setInputFiles({ name: "my_spotify_data.zip", mimeType: "application/zip", buffer: spotifyData() });
+    await page.getByLabel("Choose your Spotify file").setInputFiles({ name: "my_spotify_data.zip", mimeType: "application/zip", buffer: spotifyZip() });
     await expect(page.getByText("Added 4 artists, 3 of them in this catalog.")).toBeVisible();
     await page.getByRole("button", { name: /^YouTube Music/ }).click();
     await page.getByLabel("Choose your YouTube Music file").setInputFiles({ name: "takeout-20251101.zip", mimeType: "application/zip", buffer: takeout() });
@@ -218,6 +170,8 @@ test.describe("Library and Friend paths", () => {
 
     await expect(page.getByLabel("Spotify import")).toContainText("Spotify · streaming history");
     await expect(page.getByLabel("Spotify import")).toContainText("A band no one knows");
+    // The catalog's artists come with their photos.
+    await expect(page.getByLabel("Spotify import").locator("img")).toHaveCount(3);
     await expect(page.getByLabel("YouTube Music import")).toContainText("2 plays");
     const together = page.getByLabel("Your music, together");
     await expect(together).toContainText("5 artists from 3 sources; 4 in this catalog.");
