@@ -1,0 +1,780 @@
+{
+ "OLIVIA": "6925db17-f35e-42f3-a4eb-84ee6bf5d4b0",
+ "TAYLOR": "20244d07-534f-4eff-b4d4-930878889970",
+ "VAMPIRE": "143f1c88-f47f-4f37-b25d-614c74269dea",
+ "OPHELIA": "c3fe7791-0a91-4f0a-a89b-b056f38d3cde",
+ "SERBAN": "d1f01df7-fcac-4c64-a530-0f49aacf98bb",
+ "BRYCE": "8cbe7c9c-c829-46fc-97ef-08f01b8ea53a",
+ "NIGRO": "2a3e4b7c-1111-4222-8333-944455556666",
+ "SOUR_ART": "https://coverartarchive.org/release-group/bb000000-0000-4000-8000-000000000001/front-250",
+ "PHOEBE": "0f2d3c4b-5a69-4788-9a0b-1c2d3e4f5a6b",
+ "PUNISHER": "6b7c8d9e-0f1a-4b2c-8d3e-4f5a6b7c8d9e",
+ "MAKING_THE_BED": "aa000000-0000-4000-8000-000000000001",
+ "EXPECTATIONS": "aa000000-0000-4000-8000-000000000002",
+ "PATIENT_ZERO": "aa000000-0000-4000-8000-000000000003",
+ "oliviaDetails": {
+  "id": "6925db17-f35e-42f3-a4eb-84ee6bf5d4b0",
+  "name": "Olivia Rodrigo",
+  "disambiguation": "US singer-songwriter",
+  "country": "US",
+  "type": "Person",
+  "tags": [
+   "pop"
+  ],
+  "lifeSpan": {
+   "begin": "2003-02-20"
+  },
+  "gender": "Female",
+  "area": "United States",
+  "genres": [
+   {
+    "name": "pop",
+    "count": 9
+   },
+   {
+    "name": "pop rock",
+    "count": 6
+   },
+   {
+    "name": "pop punk",
+    "count": 4
+   }
+  ],
+  "rating": {
+   "value": 4.3,
+   "votes": 11
+  },
+  "discography": {
+   "albumCount": 4,
+   "studioAlbumCount": 3,
+   "complete": true,
+   "firstYear": "2021",
+   "lastYear": "2026",
+   "representative": [
+    {
+     "id": "bb000000-0000-4000-8000-000000000001",
+     "title": "SOUR",
+     "year": "2021",
+     "type": "Album",
+     "artUrl": "https://coverartarchive.org/release-group/bb000000-0000-4000-8000-000000000001/front-250"
+    },
+    {
+     "id": "bb000000-0000-4000-8000-000000000002",
+     "title": "GUTS",
+     "year": "2023",
+     "type": "Album",
+     "artUrl": null
+    }
+   ]
+  },
+  "links": [
+   {
+    "type": "streaming",
+    "url": "https://music.apple.com/us/artist/1"
+   },
+   {
+    "type": "purchase for download",
+    "url": "https://music.apple.com/us/artist/1"
+   },
+   {
+    "type": "free streaming",
+    "url": "https://open.spotify.com/artist/x"
+   }
+  ]
+ },
+ "taylorDetails": {
+  "id": "20244d07-534f-4eff-b4d4-930878889970",
+  "name": "Taylor Swift",
+  "disambiguation": "",
+  "country": "US",
+  "type": "Person",
+  "tags": [
+   "pop"
+  ],
+  "lifeSpan": {
+   "begin": "1989-12-13"
+  },
+  "gender": "Female",
+  "area": "United States",
+  "genres": [
+   {
+    "name": "pop",
+    "count": 20
+   },
+   {
+    "name": "country",
+    "count": 12
+   },
+   {
+    "name": "pop rock",
+    "count": 3
+   }
+  ],
+  "rating": {
+   "value": 4.2,
+   "votes": 40
+  },
+  "discography": {
+   "albumCount": 74,
+   "studioAlbumCount": 18,
+   "complete": true,
+   "firstYear": "2006",
+   "lastYear": "2025",
+   "representative": [
+    {
+     "id": "bb000000-0000-4000-8000-000000000003",
+     "title": "1989",
+     "year": "2014",
+     "type": "Album",
+     "artUrl": null
+    }
+   ]
+  },
+  "links": []
+ },
+ "collab": {
+  "mutual": [
+   {
+    "id": "d1f01df7-fcac-4c64-a530-0f49aacf98bb",
+    "name": "Serban Ghenea",
+    "roles": {
+     "a": [
+      "mixing"
+     ],
+     "b": [
+      "mixing"
+     ]
+    },
+    "trackCount": {
+     "a": 12,
+     "b": 30
+    },
+    "tracks": {
+     "a": [
+      {
+       "id": "143f1c88-f47f-4f37-b25d-614c74269dea",
+       "title": "vampire"
+      },
+      {
+       "id": "aa000000-0000-4000-8000-000000000001",
+       "title": "making the bed"
+      }
+     ],
+     "b": [
+      {
+       "id": "c3fe7791-0a91-4f0a-a89b-b056f38d3cde",
+       "title": "The Fate of Ophelia"
+      }
+     ]
+    }
+   },
+   {
+    "id": "8cbe7c9c-c829-46fc-97ef-08f01b8ea53a",
+    "name": "Bryce Bordone",
+    "roles": {
+     "a": [
+      "mixing"
+     ],
+     "b": [
+      "engineering",
+      "mixing"
+     ]
+    },
+    "trackCount": {
+     "a": 10,
+     "b": 20
+    },
+    "tracks": {
+     "a": [
+      {
+       "id": "143f1c88-f47f-4f37-b25d-614c74269dea",
+       "title": "vampire"
+      }
+     ],
+     "b": [
+      {
+       "id": "c3fe7791-0a91-4f0a-a89b-b056f38d3cde",
+       "title": "The Fate of Ophelia"
+      }
+     ]
+    }
+   },
+   {
+    "id": "2a3e4b7c-1111-4222-8333-944455556666",
+    "name": "Dan Nigro",
+    "roles": {
+     "a": [
+      "producer"
+     ],
+     "b": [
+      "producer"
+     ]
+    },
+    "trackCount": {
+     "a": 20,
+     "b": 1
+    },
+    "tracks": {
+     "a": [
+      {
+       "id": "143f1c88-f47f-4f37-b25d-614c74269dea",
+       "title": "vampire"
+      }
+     ],
+     "b": [
+      {
+       "id": "c3fe7791-0a91-4f0a-a89b-b056f38d3cde",
+       "title": "The Fate of Ophelia"
+      }
+     ]
+    }
+   }
+  ],
+  "direct": {
+   "bOnA": [],
+   "aOnB": []
+  },
+  "coverage": {
+   "a": {
+    "scanned": 3,
+    "total": 3,
+    "unit": "albums"
+   },
+   "b": {
+    "scanned": 3,
+    "total": 18,
+    "unit": "albums"
+   }
+  }
+ },
+ "vampireDetails": {
+  "id": "143f1c88-f47f-4f37-b25d-614c74269dea",
+  "title": "vampire",
+  "durationMs": 220000,
+  "disambiguation": "",
+  "artists": [
+   {
+    "id": "6925db17-f35e-42f3-a4eb-84ee6bf5d4b0",
+    "name": "Olivia Rodrigo"
+   }
+  ],
+  "tags": [
+   "pop"
+  ],
+  "releases": [
+   {
+    "id": "cc000000-0000-4000-8000-000000000001",
+    "title": "vampire (single)",
+    "date": "2023-06-30"
+   }
+  ],
+  "genres": [
+   {
+    "name": "pop",
+    "count": 3
+   },
+   {
+    "name": "ballad",
+    "count": 1
+   }
+  ],
+  "rating": null,
+  "firstReleaseDate": "2023-06-30",
+  "representative": {
+   "id": "cc000000-0000-4000-8000-000000000001",
+   "title": "vampire (single)",
+   "year": "2023",
+   "type": "Release",
+   "artUrl": "https://coverartarchive.org/release/cc000000-0000-4000-8000-000000000001/front-250"
+  },
+  "links": []
+ },
+ "opheliaDetails": {
+  "id": "c3fe7791-0a91-4f0a-a89b-b056f38d3cde",
+  "title": "The Fate of Ophelia",
+  "durationMs": 220000,
+  "disambiguation": "",
+  "artists": [
+   {
+    "id": "20244d07-534f-4eff-b4d4-930878889970",
+    "name": "Taylor Swift"
+   }
+  ],
+  "tags": [
+   "pop"
+  ],
+  "releases": [
+   {
+    "id": "cc000000-0000-4000-8000-000000000001",
+    "title": "The Fate of Ophelia (single)",
+    "date": "2023-06-30"
+   }
+  ],
+  "genres": [
+   {
+    "name": "pop",
+    "count": 4
+   },
+   {
+    "name": "synth-pop",
+    "count": 2
+   }
+  ],
+  "rating": null,
+  "firstReleaseDate": "2025-10-03",
+  "representative": {
+   "id": "cc000000-0000-4000-8000-000000000001",
+   "title": "The Fate of Ophelia (single)",
+   "year": "2023",
+   "type": "Release",
+   "artUrl": "https://coverartarchive.org/release/cc000000-0000-4000-8000-000000000001/front-250"
+  },
+  "links": []
+ },
+ "expectationsDetails": {
+  "id": "aa000000-0000-4000-8000-000000000002",
+  "title": "expectations",
+  "durationMs": 220000,
+  "disambiguation": "",
+  "artists": [
+   {
+    "id": "6925db17-f35e-42f3-a4eb-84ee6bf5d4b0",
+    "name": "Olivia Rodrigo"
+   }
+  ],
+  "tags": [
+   "pop"
+  ],
+  "releases": [
+   {
+    "id": "cc000000-0000-4000-8000-000000000001",
+    "title": "expectations (single)",
+    "date": "2023-06-30"
+   }
+  ],
+  "genres": [
+   {
+    "name": "pop",
+    "count": 3
+   },
+   {
+    "name": "ballad",
+    "count": 1
+   }
+  ],
+  "rating": null,
+  "firstReleaseDate": "2023-06-30",
+  "representative": {
+   "id": "cc000000-0000-4000-8000-000000000001",
+   "title": "expectations (single)",
+   "year": "2023",
+   "type": "Release",
+   "artUrl": "https://coverartarchive.org/release/cc000000-0000-4000-8000-000000000001/front-250"
+  },
+  "links": []
+ },
+ "patientZeroDetails": {
+  "id": "aa000000-0000-4000-8000-000000000003",
+  "title": "Patient Zero",
+  "durationMs": 220000,
+  "disambiguation": "",
+  "artists": [
+   {
+    "id": "20244d07-534f-4eff-b4d4-930878889970",
+    "name": "Taylor Swift"
+   }
+  ],
+  "tags": [
+   "pop"
+  ],
+  "releases": [
+   {
+    "id": "cc000000-0000-4000-8000-000000000001",
+    "title": "Patient Zero (single)",
+    "date": "2023-06-30"
+   }
+  ],
+  "genres": [
+   {
+    "name": "pop",
+    "count": 3
+   },
+   {
+    "name": "ballad",
+    "count": 1
+   }
+  ],
+  "rating": null,
+  "firstReleaseDate": "2023-06-30",
+  "representative": {
+   "id": "cc000000-0000-4000-8000-000000000001",
+   "title": "Patient Zero (single)",
+   "year": "2023",
+   "type": "Release",
+   "artUrl": "https://coverartarchive.org/release/cc000000-0000-4000-8000-000000000001/front-250"
+  },
+  "links": []
+ },
+ "phoebe": {
+  "id": "0f2d3c4b-5a69-4788-9a0b-1c2d3e4f5a6b",
+  "name": "Phoebe Bridgers",
+  "disambiguation": "",
+  "country": "US",
+  "type": "Person",
+  "tags": [],
+  "lifeSpan": {
+   "begin": "1994-08-17"
+  }
+ },
+ "phoebeDetails": {
+  "id": "0f2d3c4b-5a69-4788-9a0b-1c2d3e4f5a6b",
+  "name": "Phoebe Bridgers",
+  "disambiguation": "",
+  "country": "US",
+  "type": "Person",
+  "tags": [],
+  "lifeSpan": {
+   "begin": "1994-08-17"
+  },
+  "gender": "Female",
+  "area": "United States",
+  "genres": [
+   {
+    "name": "indie folk",
+    "count": 5
+   }
+  ],
+  "rating": null,
+  "links": [],
+  "discography": {
+   "albumCount": 3,
+   "studioAlbumCount": 2,
+   "complete": true,
+   "firstYear": "2017",
+   "lastYear": "2020",
+   "representative": [
+    {
+     "id": "bb000000-0000-4000-8000-000000000010",
+     "title": "Stranger in the Alps",
+     "year": "2017",
+     "type": "Album",
+     "artUrl": null
+    },
+    {
+     "id": "6b7c8d9e-0f1a-4b2c-8d3e-4f5a6b7c8d9e",
+     "title": "Punisher",
+     "year": "2020",
+     "type": "Album",
+     "artUrl": "https://coverartarchive.org/release-group/x/front-250"
+    }
+   ]
+  }
+ },
+ "killBill": {
+  "id": "aa000000-0000-4000-8000-000000000009",
+  "title": "Kill Bill",
+  "durationMs": 153000,
+  "disambiguation": "",
+  "artists": [
+   {
+    "id": "dd000000-0000-4000-8000-000000000001",
+    "name": "SZA"
+   }
+  ],
+  "tags": [],
+  "releases": [
+   {
+    "id": "cc000000-0000-4000-8000-000000000009",
+    "title": "SOS",
+    "date": "2022-12-09"
+   },
+   {
+    "id": "cc000000-0000-4000-8000-00000000000a",
+    "title": "Hits 2023",
+    "date": "2023-05-01"
+   }
+  ]
+ },
+ "soundOk": {
+  "status": "ok",
+  "comparison": {
+   "a": {
+    "id": "sp-a",
+    "title": "vampire",
+    "artists": [
+     "Olivia Rodrigo"
+    ],
+    "album": "vampire album",
+    "genre": "pop",
+    "has_lyrics": true,
+    "popularity": 80,
+    "duration_ms": 220000,
+    "explicit": false,
+    "tempo": 144,
+    "key": 10,
+    "mode": 1,
+    "key_name": "A# major",
+    "time_signature": 4,
+    "audio": {
+     "tempo": 144,
+     "energy": 0.43,
+     "danceability": 0.58,
+     "valence": 0.13,
+     "acousticness": 0.72,
+     "loudness": -8.8,
+     "speechiness": 0.06,
+     "instrumentalness": 0,
+     "liveness": 0.1
+    },
+    "lyrics": {
+     "sentiment": {
+      "compound": -0.3,
+      "positive_share": 0.1,
+      "negative_share": 0.4
+     },
+     "emotions": {},
+     "top_emotion": "sadness",
+     "themes": {},
+     "top_themes": [
+      "heartbreak",
+      "romance"
+     ],
+     "structure": {
+      "verses": 2,
+      "choruses": 3,
+      "bridges": 1,
+      "has_intro": false,
+      "has_outro": true,
+      "sections_total": 7,
+      "lines": 40,
+      "words": 300,
+      "repetition": 0.3,
+      "lexical_diversity": 0.4
+     }
+    }
+   },
+   "b": {
+    "id": "sp-b",
+    "title": "The Fate of Ophelia",
+    "artists": [
+     "Taylor Swift"
+    ],
+    "album": "The Fate of Ophelia album",
+    "genre": "pop",
+    "has_lyrics": true,
+    "popularity": 80,
+    "duration_ms": 220000,
+    "explicit": false,
+    "tempo": 144,
+    "key": 10,
+    "mode": 1,
+    "key_name": "A# major",
+    "time_signature": 4,
+    "audio": {
+     "tempo": 144,
+     "energy": 0.68,
+     "danceability": 0.58,
+     "valence": 0.13,
+     "acousticness": 0.72,
+     "loudness": -8.8,
+     "speechiness": 0.06,
+     "instrumentalness": 0,
+     "liveness": 0.1
+    },
+    "lyrics": {
+     "sentiment": {
+      "compound": -0.3,
+      "positive_share": 0.1,
+      "negative_share": 0.4
+     },
+     "emotions": {},
+     "top_emotion": "sadness",
+     "themes": {},
+     "top_themes": [
+      "heartbreak",
+      "romance"
+     ],
+     "structure": {
+      "verses": 2,
+      "choruses": 3,
+      "bridges": 1,
+      "has_intro": false,
+      "has_outro": true,
+      "sections_total": 7,
+      "lines": 40,
+      "words": 300,
+      "repetition": 0.3,
+      "lexical_diversity": 0.4
+     }
+    }
+   },
+   "overall": 0.71,
+   "audio": {
+    "score": 0.74,
+    "distance": 0.2,
+    "per_feature": {}
+   },
+   "lyrics": {
+    "score": 0.66,
+    "semantic": 0.5,
+    "vocabulary": 0.1,
+    "themes": 0.9,
+    "sentiment": 0.95,
+    "shared_themes": [
+     "heartbreak"
+    ],
+    "emotion_a": "sadness",
+    "emotion_b": "sadness"
+   },
+   "credits": {
+    "artists": [],
+    "same_album": false,
+    "same_genre": true,
+    "genre": "pop",
+    "album": null
+   },
+   "structure": {
+    "tempo": {
+     "a": 138,
+     "b": 128,
+     "half_double_match": false
+    },
+    "key": {
+     "a": "A# major",
+     "b": "F major",
+     "relation": "closely related key"
+    },
+    "time_signature": {
+     "a": 4,
+     "b": null
+    },
+    "duration_sec": {
+     "a": 220,
+     "b": 226
+    }
+   },
+   "reasons": [
+    "Keys are compatible (closely related key).",
+    "Both lean toward sadness."
+   ]
+  },
+  "similar": {
+   "a": [
+    {
+     "id": "sp-sim",
+     "title": "Kill Bill",
+     "artists": [
+      "SZA"
+     ],
+     "album": "SOS",
+     "genre": "pop",
+     "has_lyrics": true,
+     "score": 0.93,
+     "shares_artist": false
+    }
+   ],
+   "b": []
+  }
+ },
+ "similarWeb": {
+  "center": {
+   "kind": "artist",
+   "id": "6925db17-f35e-42f3-a4eb-84ee6bf5d4b0",
+   "name": "Olivia Rodrigo",
+   "subtitle": "pop",
+   "imageUrl": null,
+   "similarity": 1,
+   "rank": 0,
+   "listeners": 18915,
+   "reasons": []
+  },
+  "artists": [
+   {
+    "kind": "artist",
+    "id": "20244d07-534f-4eff-b4d4-930878889970",
+    "name": "Taylor Swift",
+    "subtitle": "pop",
+    "imageUrl": null,
+    "similarity": 0.97,
+    "rank": 0,
+    "listeners": 1200,
+    "reasons": [
+     {
+      "kind": "listeners",
+      "text": "People who play Olivia Rodrigo often play Taylor Swift in the same listening sessions.",
+      "sourceUrl": "https://listenbrainz.org/artist/20244d07-534f-4eff-b4d4-930878889970"
+     },
+     {
+      "kind": "style",
+      "text": "Both tagged pop on MusicBrainz."
+     }
+    ]
+   },
+   {
+    "kind": "artist",
+    "id": "0f2d3c4b-5a69-4788-9a0b-1c2d3e4f5a6b",
+    "name": "Phoebe Bridgers",
+    "subtitle": "pop",
+    "imageUrl": null,
+    "similarity": 0.4,
+    "rank": 1,
+    "listeners": 1200,
+    "reasons": [
+     {
+      "kind": "listeners",
+      "text": "People who play Olivia Rodrigo often play Phoebe Bridgers in the same listening sessions.",
+      "sourceUrl": "https://listenbrainz.org/artist/0f2d3c4b-5a69-4788-9a0b-1c2d3e4f5a6b"
+     },
+     {
+      "kind": "style",
+      "text": "Both tagged pop on MusicBrainz."
+     }
+    ]
+   }
+  ],
+  "songs": [
+   {
+    "kind": "song",
+    "id": "c3fe7791-0a91-4f0a-a89b-b056f38d3cde",
+    "name": "The Fate of Ophelia",
+    "subtitle": "Taylor Swift",
+    "artist": "Taylor Swift",
+    "imageUrl": null,
+    "similarity": 0.8,
+    "rank": 0,
+    "listeners": null,
+    "reasons": [
+     {
+      "kind": "listeners",
+      "text": "People who play “vampire” by Olivia Rodrigo often play this in the same listening sessions."
+     }
+    ]
+   }
+  ],
+  "links": [
+   {
+    "from": "20244d07-534f-4eff-b4d4-930878889970",
+    "to": "c3fe7791-0a91-4f0a-a89b-b056f38d3cde",
+    "kind": "performed"
+   },
+   {
+    "from": "20244d07-534f-4eff-b4d4-930878889970",
+    "to": "0f2d3c4b-5a69-4788-9a0b-1c2d3e4f5a6b",
+    "kind": "listeners"
+   }
+  ],
+  "sources": [
+   {
+    "source": "ListenBrainz",
+    "status": "ok"
+   },
+   {
+    "source": "Deezer",
+    "status": "ok"
+   }
+  ],
+  "seedSongs": [
+   "vampire"
+  ]
+ }
+}

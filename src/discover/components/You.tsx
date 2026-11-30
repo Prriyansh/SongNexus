@@ -3,7 +3,7 @@
 import { Download, LogOut, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { account, deleteAccount, saveSynced, signIn, signOut, type Signed } from "../api";
-import { clearSynced, MAX_TOP, takeOver, topIn, TOP_KEY } from "../lib/account-data";
+import { clearSynced, keepInStep, MAX_TOP, takeOver, topIn, TOP_KEY } from "../lib/account-data";
 import { hiddenArtistsIn, HIDDEN_KEY, readStored, writeStored, type Visit } from "../lib/stored";
 import type { EntityRef } from "../lib/types";
 import { ACCOUNT_CHANGED } from "./AccountSync";
@@ -53,7 +53,9 @@ function Account({ clientId }: { clientId: string }) {
     const signedIn = async (credential: string) => {
       try {
         const { person: found, owner, synced } = await signIn(credential);
-        await saveSynced(takeOver(owner, synced, readStored, writeStored));
+        const held = takeOver(owner, synced, readStored, writeStored);
+        await saveSynced(held);
+        keepInStep(held, writeStored);
         setProblem(null);
         setPerson(found);
         told();

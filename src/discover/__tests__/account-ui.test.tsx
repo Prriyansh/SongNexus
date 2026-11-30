@@ -110,6 +110,29 @@ describe("keeping data in step", () => {
     expect(saves()).toEqual([]);
   });
 
+  it("saves on the next page a change made just before leaving this one", async () => {
+    let account = syncedIn({ top: [artist(1)] });
+    handlers["/api/discover/account"] = () => ({ enabled: true, person: ADA, owner: "owner-abc123", synced: account });
+    handlers["/api/discover/account/data"] = (_m, body) => ({ synced: (account = syncedIn(body)) });
+    await render(<AccountSync />);
+    await flush();
+    await act(async () => writeStored(TOP_KEY, [artist(2)]));
+    await unmount(); // before the change is saved
+    expect(saves()).toEqual([]);
+    mount();
+    await render(<AccountSync />);
+    await flush();
+    expect(topIn(localStorage.getItem(TOP_KEY))).toEqual([artist(2)]);
+    expect(account.top).toEqual([artist(2)]);
+    // In step again: what another browser does next is taken as it is.
+    await unmount();
+    account = syncedIn({});
+    mount();
+    await render(<AccountSync />);
+    await flush();
+    expect(topIn(localStorage.getItem(TOP_KEY))).toEqual([]);
+  });
+
   it("drops what another account left in this browser", async () => {
     localStorage.setItem(OWNER_KEY, JSON.stringify("someone-else1"));
     localStorage.setItem(TOP_KEY, JSON.stringify([artist(9)]));

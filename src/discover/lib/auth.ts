@@ -127,9 +127,14 @@ export function sessionCookie(value: string | null, env: Env = process.env): str
 
 /**
  * Whether a request that changes something comes from this site's own pages. With SameSite=Lax
- * cookies this is a second guard against other sites acting for a signed-in person.
+ * cookies this is a second guard against other sites acting for a signed-in person. Compared with the
+ * address the browser asked for, as Next does for its own forms: request.url can hold the server's
+ * own name instead (`next start`, 127.0.0.1, a proxy). A browser lets no other site set these headers.
  */
 export function sameOrigin(request: Request): boolean {
   const origin = request.headers.get("origin");
-  return origin !== null && origin === new URL(request.url).origin;
+  if (origin === null || !URL.canParse(origin)) return false;
+  const asked =
+    request.headers.get("x-forwarded-host")?.split(",")[0].trim() ?? request.headers.get("host") ?? new URL(request.url).host;
+  return new URL(origin).host === asked;
 }

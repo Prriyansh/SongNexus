@@ -1,46 +1,26 @@
 name: Discover
 
-# What ci.yml doesn't run for Discover: the browser tests and the catalog export's tests.
+# What ci.yml doesn't run: the browser tests of the whole app, and the catalog export's tests.
 on:
   push:
     branches: [main]
     paths:
-      - "src/discover/**"
-      - "src/app/discover/**"
-      - "src/app/api/discover/**"
-      - "src/app/api/health/**"
-      - "src/lib/health.ts"
-      - "public/brands/**"
-      - "next.config.ts"
-      - "package.json"
-      - "src/frontend/App.tsx"
-      - "src/frontend/tour.ts"
-      - "src/frontend/tour.css"
-      - "src/frontend/components/Tour.tsx"
-      - "src/frontend/components/AppFrame.tsx"
-      - "src/app/layout.tsx"
+      - "src/**"
+      - "public/**"
       - "scripts/discover/**"
       - "e2e/**"
+      - "next.config.ts"
+      - "package.json"
       - "package-lock.json"
       - ".github/workflows/discover.yml"
   pull_request:
     paths:
-      - "src/discover/**"
-      - "src/app/discover/**"
-      - "src/app/api/discover/**"
-      - "src/app/api/health/**"
-      - "src/lib/health.ts"
-      - "public/brands/**"
-      - "next.config.ts"
-      - "package.json"
-      - "src/frontend/App.tsx"
-      - "src/frontend/tour.ts"
-      - "src/frontend/tour.css"
-      - "src/frontend/components/Tour.tsx"
-      - "src/frontend/components/AppFrame.tsx"
-      - "src/app/layout.tsx"
+      - "src/**"
+      - "public/**"
       - "scripts/discover/**"
       - "e2e/**"
+      - "next.config.ts"
+      - "package.json"
       - "package-lock.json"
       - ".github/workflows/discover.yml"
 
@@ -63,9 +43,17 @@ jobs:
       - run: python -m coverage run --rcfile=scripts/discover/.coveragerc -m unittest discover -s scripts/discover
       - run: python -m coverage report --rcfile=scripts/discover/.coveragerc # fails below 100%
 
+  # The site as it is with no settings, and as it is with every one, its services stood in for.
   browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { check: browser, site: plain, build: "npm run build", directory: ".", test: "npm test" }
+          - { check: browser-connected, site: connected, build: "npm run build:connected", directory: e2e, test: "npm run test:connected" }
+    name: ${{ matrix.check }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -76,16 +64,17 @@ jobs:
             package-lock.json
             e2e/package-lock.json
       - run: npm ci
-      - run: npm run build
       - run: npm ci
         working-directory: e2e
+      - run: ${{ matrix.build }}
+        working-directory: ${{ matrix.directory }}
       - run: npx playwright install --with-deps chromium
         working-directory: e2e
-      - run: npm test
+      - run: ${{ matrix.test }}
         working-directory: e2e
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: browser-test-traces
+          name: browser-test-traces-${{ matrix.site }}
           path: e2e/test-results/
           retention-days: 7

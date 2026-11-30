@@ -73,23 +73,59 @@ export function ownerIn(raw: string | null): string | null {
   }
 }
 
+/** A mark of what this browser and its account last held in common; "" while they never have. */
+export const IN_STEP_KEY = "song-nexus-in-step";
+
+/** A short mark of synced data, the same for the same data. Only ever compared with marks made here. */
+export function markOf(synced: Synced): string {
+  let a = 0x811c9dc5;
+  let b = 0x9e3779b1;
+  for (const character of JSON.stringify(synced)) {
+    const code = character.codePointAt(0)!;
+    a = Math.imul(a ^ code, 0x01000193);
+    b = Math.imul(b ^ code, 0x5bd1e995) ^ (b >>> 13);
+  }
+  return `${(a >>> 0).toString(36)}-${(b >>> 0).toString(36)}`;
+}
+
+export function inStepIn(raw: string | null): string | null {
+  try {
+    const value: unknown = raw ? JSON.parse(raw) : null;
+    return typeof value === "string" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Marks that this browser and its account hold the same. */
+export const keepInStep = (synced: Synced, write: (key: string, value: unknown) => void) => write(IN_STEP_KEY, markOf(synced));
+
 /**
  * What a browser should hold once signed in. Data from before any sign-in (no owner) joins the
  * account. Data it already synced with an account gives way to the account's: with the same
  * account, so a removal made in another browser stays removed; with another account (a shared
- * computer), so one person's data never lands in someone else's account. When storage holds nothing
- * for the account (`saved` null), what this browser synced with it is kept, and the next save puts
- * it back.
+ * computer), so one person's data never lands in someone else's account. Changes made here that
+ * never reached the account (the page closed before they were saved; `inStep` is what the two last
+ * had in common) are kept: alone when the account hasn't changed since, with the account's when it
+ * has. When storage holds nothing for the account (`saved` null), what this browser synced with it
+ * is kept, and the next save puts it back.
  */
-export function adopt(local: Synced, saved: Synced | null, localOwner: string | null, owner: string): Synced {
+export function adopt(
+  local: Synced,
+  saved: Synced | null,
+  localOwner: string | null,
+  owner: string,
+  inStep: string | null = null,
+): Synced {
   if (localOwner === null) return mergeSynced(local, saved ?? syncedIn({}));
   if (saved === null) return localOwner === owner ? local : syncedIn({});
-  return saved;
+  if (localOwner !== owner || inStep === null || markOf(local) === inStep) return saved;
+  return markOf(saved) === inStep ? local : mergeSynced(local, saved);
 }
 
 /** Takes an account's data out of this browser, as signing out does. */
 export function clearSynced(write: (key: string, value: unknown) => void) {
-  for (const key of [GAMES_KEY, HIDDEN_KEY, TOP_KEY, SERVICES_KEY, OWNER_KEY]) write(key, null);
+  for (const key of [GAMES_KEY, HIDDEN_KEY, TOP_KEY, SERVICES_KEY, OWNER_KEY, IN_STEP_KEY]) write(key, null);
 }
 
 /**
@@ -104,8 +140,12 @@ export function takeOver(
 ): Synced {
   const local = syncedFrom(read);
   const localOwner = ownerIn(read(OWNER_KEY));
-  const next = adopt(local, saved, localOwner, owner);
+  const inStep = inStepIn(read(IN_STEP_KEY));
+  const next = adopt(local, saved, localOwner, owner, inStep);
   if (!sameSynced(next, local)) writeSynced(next, write);
   if (localOwner !== owner) write(OWNER_KEY, owner);
+  // In step when they hold the same; a new owner's isn't yet, until a save says so.
+  const mark = saved !== null && sameSynced(next, saved) ? markOf(saved) : localOwner === owner ? inStep : "";
+  if (mark !== inStep) write(IN_STEP_KEY, mark);
   return next;
 }

@@ -8,6 +8,7 @@ import { surprisePairs } from "../lib/browse";
 import { catalog } from "../lib/catalog";
 import { searchCatalog } from "../lib/search";
 import { graph, searchPaths } from "../lib/server";
+import { visitOf } from "../lib/stored";
 import { DEFAULT_CATEGORIES } from "../lib/types";
 
 const c = catalog();
@@ -22,6 +23,12 @@ describe("the catalog file", () => {
       expect(new Set(list.map((x) => x.id)).size).toBe(list.length);
     }
     expect(new Set(c.genres.map((x) => x.slug)).size).toBe(c.genres.length);
+  });
+
+  it("has only photos the browser keeps with an artist, so saved lists show them", () => {
+    const shown = c.artists.flatMap((a) => (a.photo ? [{ id: a.id, name: a.name, photo: a.photo.url }] : []));
+    expect(shown.length).toBeGreaterThan(500);
+    expect(shown.filter((a) => visitOf(a)?.photo !== a.photo)).toEqual([]);
   });
 
   it("points only at things it has", () => {

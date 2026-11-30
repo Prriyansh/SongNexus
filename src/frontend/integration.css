@@ -19,7 +19,13 @@ body { background: var(--bg); }
 
 .comparison-cell { min-width: 0; }
 .comparison-cell > .inline-credit-list { gap: 4px; }
-a.inline-link { text-decoration: none; }
+/* Told from the words around them by more than colour. */
+a.inline-link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+/* Small text and buttons, the nearest shades that meet WCAG AA (4.5:1) on their backgrounds. */
+.nav-caption, .sidebar-status, .sidebar-status > span:last-child { color: #918c97; }
+.mini-caption { color: #928c98; }
+.primary-button { background: #c34e5f; }
+.compare-switch button.selected { background: #d73954; }
 .collab-list { display: flex; flex-direction: column; gap: 12px; margin: 12px 0 14px; }
 .collab-row { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding-bottom: 12px; border-bottom: 1px solid #2a2c31; }
 .collab-row > small { font-size: 11px; }
