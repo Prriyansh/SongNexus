@@ -104,7 +104,8 @@ from its own Google Workspace domain.
   storage. Deleting one marks when (for as long as a session lasts): sessions that started before are
   signed out everywhere, and a save or join already under way checks the mark after writing and takes
   itself back. An account storage simply lacks is made again by the next save, never signed out. `lib/account-data.ts` — what is synced (game results, hidden artists, Top 5, services) and
-  how a browser's data merges with an account's (safe for the browser).
+  how a browser's data merges with an account's, keeping changes that never reached it (`IN_STEP_KEY`
+  marks what the two last had in common; safe for the browser).
 - `lib/communities.ts` — Around You: memberships, charts (locked until 5 members share; only artists
   2+ members named), daily snapshots and the weekly recap. Deleting an account leaves every
   community. `lib/places.ts` — the countries to look around (safe for the browser).

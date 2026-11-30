@@ -43,8 +43,10 @@ export function favouritesIn(raw: string | null): Favourites {
 
 export type Visit = { id: string; name: string; note: string; photo: string | null };
 
+/** Photos come from Wikimedia Commons, as a file or as one of its thumbnails. */
+const PHOTOS = ["https://upload.wikimedia.org/", "https://thumb.wikimedia.org/"];
 const photoOf = (value: unknown) =>
-  typeof value === "string" && value.startsWith("https://upload.wikimedia.org/") ? value : null;
+  typeof value === "string" && PHOTOS.some((host) => value.startsWith(host)) ? value : null;
 
 /** A stored artist, or null when what is stored isn't one. */
 export function visitOf(value: unknown): Visit | null {
