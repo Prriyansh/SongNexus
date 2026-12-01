@@ -210,12 +210,18 @@ test.describe("Library and Friend paths", () => {
     await page.goto(`/discover/friends?with=${KENDRICK},${ABBA}&name=Sam`);
     await expect(page.getByRole("heading", { name: "Sam’s artists" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "From your artists to Sam’s" })).toBeVisible();
+    await expect(page.locator('.sidebar a[aria-current="location"]')).toHaveAttribute("href", "/friends");
     await expect(seen(page, ".dx-steps > li").first()).toContainText(/\d steps?/);
-    await page.getByPlaceholder("Your name (optional)").fill("Alex");
-    await page.getByRole("button", { name: "Copy your link" }).click();
-    await expect(page.getByText("Copied")).toBeVisible();
+    await page.getByRole("button", { name: "Share your artists" }).click();
+    const dialog = page.getByRole("dialog", { name: "Send your artists to a friend" });
+    await dialog.getByPlaceholder("Your name (optional)").fill("Alex");
+    await dialog.getByRole("button", { name: "Copy your link" }).click();
+    await expect(dialog.getByText("Copied", { exact: true })).toBeVisible();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     expect(copied).toMatch(new RegExp(`/discover/friends\\?with=${TAYLOR}&name=Alex$`));
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "From your artists to Sam’s" })).toBeVisible();
   });
 });
 
@@ -266,11 +272,33 @@ test.describe("the deployment", () => {
     }
   });
 
-  test("the sidebar leads to every Discover page", async ({ page, isMobile }) => {
-    test.skip(isMobile, "the phone's sidebar is behind a menu");
+  test("finds the six feature links at the bottom of Discover", async ({ page, isMobile }) => {
     await page.goto("/discover");
+    if (isMobile) await page.getByRole("button", { name: "Open navigation" }).click();
     const nav = page.getByRole("navigation", { name: "Main navigation" });
-    for (const label of ["Stories", "Ask", "Games", "Library", "Friend paths", "Around You", "You"])
+    for (const label of ["Compare", "Discover", "Library", "You"])
       await expect(nav.getByRole("link", { name: label, exact: true })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Compare", exact: true })).toHaveAttribute("href", "/compare/artists");
+
+    const features = page.getByRole("region", { name: "More to discover" });
+    await expect(page.locator("#discover-main > section").last()).toHaveAttribute("aria-label", "More to discover");
+    await expect(features.getByRole("link")).toHaveCount(6);
+    for (const [label, href] of [
+      ["Six Degrees", "/discover/six-degrees"],
+      ["Collaborators", "/discover/connections"],
+      ["Stories", "/discover/stories"],
+      ["Ask", "/discover/ask"],
+      ["Games", "/discover/games"],
+      ["Around You", "/discover/around"],
+    ]) {
+      await expect(nav.getByRole("link", { name: label, exact: true })).toHaveCount(0);
+      await expect(features.getByRole("link", { name: new RegExp(`^${label}`) })).toHaveAttribute("href", href);
+    }
+
+    if (isMobile) await page.getByRole("button", { name: "Close navigation" }).click();
+    await features.getByRole("link", { name: /^Around You/ }).click();
+    await expect(page).toHaveURL("/discover/around");
+    await expect(page.locator(".topbar-left strong")).toHaveText("Around You");
+    await expect(page.locator('.sidebar [aria-current="page"]')).toHaveAttribute("aria-label", "Discover");
   });
 });

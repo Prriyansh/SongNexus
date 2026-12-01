@@ -257,8 +257,9 @@ describe('the app frame', () => {
 
   it('names the current page in the top bar and marks it in the sidebar', async () => {
     await render('/compare/artists');
-    expect(document.querySelector('.topbar strong')!.textContent).toBe('Explore');
-    expect(document.querySelector('[aria-current="page"]')!.getAttribute('aria-label')).toBe('Explore');
+    expect(document.querySelector('.topbar strong')!.textContent).toBe('Compare');
+    expect(document.querySelector('h1')!.textContent).toBe('Compare');
+    expect(document.querySelector('[aria-current="page"]')!.getAttribute('aria-label')).toBe('Compare');
     await click(button('Friends'));
     expect(document.querySelector('.topbar strong')!.textContent).toBe('Friends');
     expect(window.location.pathname).toBe('/friends');
@@ -272,13 +273,13 @@ describe('the app frame', () => {
     await act(async () => { window.history.back(); await new Promise(r => setTimeout(r, 30)); });
     await settle();
     expect(window.location.pathname).toBe('/friends');
-    await click(button('Explore'));
+    await click(button('Compare'));
     expect(window.location.pathname).toBe('/compare/songs');
   });
 
   it('closes an open drawer when going back', async () => {
     await render('/compare/artists');
-    await click(button('Explore'));
+    await click(button('Compare'));
     await click(document.querySelector('.selected-card')!);
     expect(document.querySelector('.detail-drawer')).not.toBeNull();
     await act(async () => { window.history.back(); await new Promise(r => setTimeout(r, 30)); });
@@ -350,17 +351,17 @@ describe('Connection Web workspace', () => {
   it('moves to song mode when exploring from a song', async () => {
     await render('/connections');
     await click(button('Why is this here: The Fate of Ophelia'));
-    expect(buttons().some(b => b.textContent?.includes('Compare'))).toBe(false); // An artist and a song can't be compared.
+    expect(card()!.querySelector('.web-info-actions')!.textContent).not.toContain('Compare');
     await click(button('Explore from here'));
     const params = new URL(window.location.href).searchParams;
     expect(params.get('mode')).toBe('song');
     expect(params.get('song')).toBe(OPHELIA);
   });
 
-  it('sends a comparison of two artists over to Explore', async () => {
+  it('sends a comparison of two artists to Compare', async () => {
     await render('/connections');
     await click(button('Why is this here: Taylor Swift'));
-    await click(button('Compare'));
+    await click([...card()!.querySelectorAll('button')].find(b => b.textContent?.trim() === 'Compare')!);
     expect(window.location.pathname).toBe('/compare/artists');
     const params = new URL(window.location.href).searchParams;
     expect([params.get('artistA'), params.get('artistB')]).toEqual([OLIVIA, TAYLOR]);
@@ -675,23 +676,23 @@ describe('About Me', () => {
 describe('Explore: songs, sound and lyrics', () => {
   const songs = `/compare/songs?songA=${VAMPIRE}&songB=${OPHELIA}`;
 
-  it('keeps song comparisons under Explore alongside the separate Connection Web destination', async () => {
+  it('keeps song comparisons under Compare alongside the separate Connection Web destination', async () => {
     await render(songs);
     expect(document.querySelector('.song-analysis')).not.toBeNull();
     expect(text()).not.toContain('EXPLORE THE MUSIC BEHIND THE MUSIC');
     expect(button('2 Songs').getAttribute('aria-pressed')).toBe('true');
-    expect(button('Explore').getAttribute('aria-current')).toBe('page');
-    expect(document.querySelector('.topbar-left > strong')?.textContent).toBe('Explore');
-    expect(Array.from(document.querySelectorAll('nav[aria-label="Main navigation"] .nav-option'), item => item.textContent)).toEqual(['About Me', 'Connection Web', 'Friends', 'Explore', ...DISCOVER_LINKS.map(link => link.label)]);
+    expect(button('Compare').getAttribute('aria-current')).toBe('page');
+    expect(document.querySelector('.topbar-left > strong')?.textContent).toBe('Compare');
+    expect(Array.from(document.querySelectorAll('nav[aria-label="Main navigation"] .nav-option'), item => item.textContent)).toEqual(['About Me', 'Connection Web', 'Friends', 'Compare', ...DISCOVER_LINKS.map(link => link.label)]);
 
     await click(button('About Me'));
     expect(window.location.pathname).toBe('/about');
-    await click(button('Explore'));
+    await click(button('Compare'));
     expect(window.location.pathname + window.location.search).toBe(songs);
     expect(button('2 Songs').getAttribute('aria-pressed')).toBe('true');
     await click(button('2 Artists'));
     expect(window.location.pathname).toBe('/compare/artists');
-    expect(button('Explore').getAttribute('aria-current')).toBe('page');
+    expect(button('Compare').getAttribute('aria-current')).toBe('page');
   });
 
   it('leads with the sound and lyrics analysis; MusicBrainz details come after it', async () => {
@@ -1020,14 +1021,14 @@ describe('First-visit setup', () => {
     expect(dialog()).toBeNull();
   });
 
-  it('keeps the usual starting artists for Explore and the Connection Web', async () => {
+  it('keeps the usual starting artists for Compare and the Connection Web', async () => {
     firstVisit();
     await render('/about');
     await click(button('Skip'));
     await type(document.querySelector<HTMLInputElement>('input[aria-label="Search artists"]')!, 'phoebe');
     await click(button('Phoebe Bridgers'));
     await click(button('Skip setup'));
-    await click(button('Explore'));
+    await click(button('Compare'));
     expect(window.location.search).toBe(`?artistA=${OLIVIA}&artistB=${TAYLOR}`);
     await click(button('Connection Web'));
     expect(new URLSearchParams(window.location.search).get('artist')).toBe(OLIVIA);

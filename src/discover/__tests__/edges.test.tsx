@@ -239,10 +239,10 @@ describe("on screen", () => {
     expect(names()).toContain("Anna");
   });
 
-  it("the page you are on is the one highlighted", async () => {
+  it("highlights Discover on a feature page", async () => {
     await render(<DiscoverShell>x</DiscoverShell>);
     expect(all(".nav-option.active").map((n) => n.getAttribute("aria-label"))).toEqual([
-      "Collaborators",
+      "Discover",
     ]);
   });
 

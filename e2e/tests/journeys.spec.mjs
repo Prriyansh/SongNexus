@@ -238,25 +238,20 @@ test.describe("the rest of Song Nexus", () => {
       .getByRole("button", { name: /^(Close|Skip)/ })
       .first()
       .click();
-    for (const [name, address] of [
-      ["Discover", "/discover"],
-      ["Six Degrees", "/discover/six-degrees"],
-      ["Collaborators", "/discover/connections"],
-    ]) {
-      await page.goto("/friends");
-      await openMenu(page, isMobile);
-      await page
-        .getByRole("navigation", { name: "Main navigation" })
-        .getByRole("link", { name })
-        .click();
-      await expect(page).toHaveURL(address);
-      await expect(page.locator(".topbar-left strong")).toHaveText(name);
-    }
+    await page.goto("/friends");
     await openMenu(page, isMobile);
+    const nav = page.getByRole("navigation", { name: "Main navigation" });
+    await nav.getByRole("link", { name: "Discover", exact: true }).click();
+    await expect(page).toHaveURL("/discover");
+    await expect(page.locator(".topbar-left strong")).toHaveText("Discover");
     await page
-      .getByRole("navigation", { name: "Main navigation" })
-      .getByRole("link", { name: "Friends" })
+      .getByRole("region", { name: "More to discover" })
+      .getByRole("link", { name: /^Collaborators/ })
       .click();
+    await expect(page).toHaveURL("/discover/connections");
+    await expect(page.locator(".topbar-left strong")).toHaveText("Collaborators");
+    await openMenu(page, isMobile);
+    await nav.getByRole("link", { name: "Friends", exact: true }).click();
     await expect(page).toHaveURL("/friends");
     await expect(page.locator(".topbar-left strong")).toHaveText("Friends");
     await page.goBack();

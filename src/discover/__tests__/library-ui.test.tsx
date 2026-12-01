@@ -8,6 +8,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }), usePa
 
 import { listening } from "../api";
 import FriendPaths from "../components/FriendPaths";
+import { FriendPathsButton } from "../components/FriendPathsShare";
 import { friendHref } from "../lib/links";
 import Library from "../components/Library";
 import { myArtists } from "../components/useListening";
@@ -15,7 +16,7 @@ import { TOP_KEY } from "../lib/account-data";
 import { connectedIn, SERVICES_KEY } from "../lib/services";
 import { PROFILE_KEY } from "../lib/stored";
 import type { ArtistRef } from "../lib/types";
-import { all, box, click, control, find, mount, render, unmount } from "./dom";
+import { all, box, click, control, find, mount, press, render, unmount } from "./dom";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const person = (n: number, name: string): ArtistRef => ({ id: id(n), name, note: `note ${n}`, listeners: null, photo: null });
@@ -182,6 +183,9 @@ describe("Library", () => {
 describe("Friend paths", () => {
   const favourites = () =>
     localStorage.setItem(PROFILE_KEY, JSON.stringify({ artists: [{ id: ADELE.id }, { id: DRAKE.id }], songs: [], albums: [], genres: [] }));
+  const dialog = () => document.querySelector<HTMLElement>("[role=dialog]");
+  const action = (label: string) => [...dialog()!.querySelectorAll("button")].find((b) => b.textContent!.trim() === label)!;
+  const nameField = () => dialog()!.querySelector<HTMLInputElement>("input")!;
 
   it("asks for your artists first", async () => {
     await render(<FriendPaths theirs={[]} friend="your friend" />);
@@ -200,14 +204,62 @@ describe("Friend paths", () => {
     const writeText = vi.fn(async () => {});
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     await render(<FriendPaths theirs={[]} friend="your friend" />);
-    await typeInto(find<HTMLInputElement>("input"), "Sam");
-    await click(control("Copy your link"));
+    expect(box.querySelector("input")).toBeNull();
+    await click(control("Share your artists"));
+    await typeInto(nameField(), "Sam");
+    await click(action("Copy your link"));
     expect(writeText).toHaveBeenCalledWith(`http://localhost:3000${friendHref([ADELE.id, DRAKE.id], "Sam")}`);
-    expect(box.textContent).toContain("Copied");
+    expect(dialog()!.textContent).toContain("Copied");
     writeText.mockRejectedValueOnce(new Error("denied"));
-    await click(control("Copied"));
-    expect(box.textContent).toContain("Couldn’t copy");
+    await click(action("Copied"));
+    expect(dialog()!.textContent).toContain("Couldn’t copy");
     expect(friendHref(["a"], " ")).toBe("/discover/friends?with=a");
+  });
+
+  it("cancels a draft and restores focus to Friend paths", async () => {
+    favourites();
+    const writeText = vi.fn(async () => {});
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    await render(<FriendPathsButton />);
+    const trigger = control("Friend paths");
+    await click(trigger);
+    expect(dialog()!.getAttribute("aria-label")).toBe("Send your artists to a friend");
+    expect(dialog()!.contains(document.activeElement)).toBe(true);
+    await typeInto(nameField(), "Sam");
+    await click(action("Cancel"));
+    expect(dialog()).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+    expect(writeText).not.toHaveBeenCalled();
+    await click(trigger);
+    expect(nameField().value).toBe("");
+    await press(nameField(), "Escape");
+    expect(dialog()).toBeNull();
+  });
+
+  it("shows where to add artists when the dialog has nothing to share", async () => {
+    await render(<FriendPathsButton />);
+    await click(control("Friend paths"));
+    expect(dialog()!.textContent).toContain("First tell Song Nexus what you like");
+    const library = dialog()!.querySelector<HTMLAnchorElement>('a[href="/discover/library"]')!;
+    library.focus();
+    expect(document.activeElement).toBe(library);
+    await act(async () => {
+      library.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true }));
+    });
+    expect(document.activeElement).toBe(action("Cancel"));
+  });
+
+  it("loads listening when opened and cancels the request when closed", async () => {
+    connect(["listenbrainz", "rob"]);
+    handlers["/api/discover/listening"] = never;
+    await render(<FriendPathsButton />);
+    expect(fetch).not.toHaveBeenCalled();
+    await click(control("Friend paths"));
+    expect(dialog()!.querySelector("[role=status]")!.textContent).toContain("Finding your top artists");
+    const signal = vi.mocked(fetch).mock.calls[0][1]!.signal!;
+    await click(action("Cancel"));
+    expect(signal.aborted).toBe(true);
+    expect(dialog()).toBeNull();
   });
 
   it("shows what you share with a friend, the paths between you and who links you", async () => {

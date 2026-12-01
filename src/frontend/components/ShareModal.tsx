@@ -7,7 +7,7 @@ import { shareLabel, shareSubject, shareUrl } from '../share';
 import { nameOf } from '../types';
 import type { Details } from '../types';
 import { useAsync } from '../useAsync';
-import { Modal } from './Modal';
+import { Modal } from '@/shared/Modal';
 
 /** Copies `text`; where the Clipboard API is refused, falls back to selecting it and copying. */
 async function copyText(text: string): Promise<boolean> {

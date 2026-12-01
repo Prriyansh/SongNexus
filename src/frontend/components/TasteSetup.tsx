@@ -7,7 +7,7 @@ import { searchArtists, searchSongs } from '../api';
 import { genreFamilies } from '../genres';
 import { artistSubtitle, capitalize, errorText, songArtists } from '../model';
 import type { Discover, SetupAnswers } from '../setup';
-import { Modal } from './Modal';
+import { Modal } from '@/shared/Modal';
 
 const STEPS = ['genres', 'artists', 'songs', 'discover', 'name'] as const;
 const DISCOVER: { value: Discover; title: string; text: string; icon: typeof Compass }[] = [

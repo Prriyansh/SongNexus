@@ -36,11 +36,11 @@ test("opens once on a first visit and walks through the whole app", async ({ pag
     await expect(bubble(page)).toHaveCSS("visibility", "visible", { timeout: 10_000 });
     lit.push(await page.locator(".tour-spot").isVisible());
     // On a phone the sidebar is tucked away: its steps light the menu button and say so.
-    if (isMobile && ["Ask", "Games", "You"].includes(await title(page).textContent()))
+    if (isMobile && ["Library", "You"].includes(await title(page).textContent()))
       await expect(bubble(page)).toContainText("Open the menu to find it.");
   }
   expect(titles).toHaveLength(18);
-  expect(titles).toEqual(expect.arrayContaining(["About Me", "Explore", "Connection Web", "Friends", "Discover", "Games", "You"]));
+  expect(titles).toEqual(expect.arrayContaining(["About Me", "Compare", "Connection Web", "Friends", "Discover", "Games", "You"]));
   // Every step after the welcome lights something up.
   expect(lit.every(Boolean)).toBe(true);
   expect(new URL(page.url()).pathname).toBe("/discover");
@@ -66,7 +66,7 @@ test("starts from the Tour button, goes back, and closes from its corner", async
   await expect(page.getByRole("dialog", { name: "Set up your music taste" })).toHaveCount(0);
   await page.getByRole("button", { name: "Next" }).click();
   await expect(page).toHaveURL(/\/compare\/artists$/);
-  await expect(title(page)).toHaveText("Explore");
+  await expect(title(page)).toHaveText("Compare");
   await page.getByRole("button", { name: "Back" }).click();
   await expect(title(page)).toHaveText("About Me");
   await page.getByRole("button", { name: "Close the tour" }).click();

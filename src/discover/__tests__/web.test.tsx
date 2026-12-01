@@ -86,7 +86,13 @@ const names = () => labels(".dx-node");
 const chosen = () => find(".dx-node[data-selected]").getAttribute("aria-label");
 const svg = () => find<SVGSVGElement>("svg[role=group]");
 const view = () => svg().getAttribute("viewBox")!.split(" ").map(Number);
+const zoom = () => find("output[aria-label='Map zoom']").textContent;
 const side = () => find(".dx-side").textContent!;
+const unit = ([, , width, height] = view()) => Math.max(width / 800, height / 600);
+const worldAt = (px: number, py: number) => {
+  const [x, y, width, height] = view();
+  return [x + width / 2 + (px - 400) * unit(), y + height / 2 + (py - 300) * unit()];
+};
 
 describe("looking around", () => {
   it("starts on its artist, with everyone they are closest to", async () => {
@@ -274,23 +280,103 @@ describe("moving", () => {
   it("zooms with the wheel around the pointer, without scrolling the page", async () => {
     await render(explorer());
     const start = view();
-    const event = await wheel(svg(), -100);
+    const cursor = { clientX: 275, clientY: 170 };
+    const at = worldAt(cursor.clientX, cursor.clientY);
+    const event = await wheel(svg(), -100, cursor);
     expect(event.defaultPrevented).toBe(true);
-    expect(view()[2]).toBeLessThan(start[2]);
-    await wheel(svg(), 100);
+    expect(zoom()).toBe("116%");
+    worldAt(cursor.clientX, cursor.clientY).forEach((value, i) => expect(value).toBeCloseTo(at[i]));
+    await wheel(svg(), 100, cursor);
     view().forEach((value, i) => expect(value).toBeCloseTo(start[i], 3));
+  });
+
+  it("normalizes wheel input and pans on horizontal or shift-wheel input", async () => {
+    await render(explorer());
+    const [x] = view();
+    const worldUnit = unit();
+    await wheel(svg(), 0);
+    expect(view()[0]).toBe(x);
+    await wheel(svg(), 0, { deltaX: 12 });
+    await wheel(svg(), 2, { deltaMode: 1, shiftKey: true });
+    expect(view()[0]).toBeCloseTo(x + (12 + 32) * worldUnit);
+    expect(zoom()).toBe("100%");
+    await wheel(svg(), -0.1, { deltaMode: 2, ctrlKey: true });
+    expect(zoom()).toBe("143%");
   });
 
   it("zooms and fits with the buttons", async () => {
     await render(explorer());
     const start = view();
     await click(control("Zoom in"));
+    expect(zoom()).toBe("135%");
     expect(view()[2]).toBeLessThan(start[2]);
     await click(control("Zoom out"));
     expect(view()[2]).toBeCloseTo(start[2], 3);
     await click(control("Zoom in"));
     await click(control("Show everyone"));
+    expect(zoom()).toBe("100%");
     expect(view()).toEqual(start);
+  });
+
+  it("uses the same zoom limits for buttons, keyboard and wheel", async () => {
+    await render(explorer());
+    await click(control("Zoom out"));
+    await click(control("Zoom out"));
+    expect(zoom()).toBe("62%");
+    expect(control("Zoom out").hasAttribute("disabled")).toBe(true);
+    const far = view();
+    await press(svg(), "-");
+    expect(view()).toEqual(far);
+    await wheel(svg(), -5000);
+    expect(zoom()).toBe("400%");
+    expect(control("Zoom in").hasAttribute("disabled")).toBe(true);
+    await press(svg(), "0");
+    expect(zoom()).toBe("100%");
+  });
+
+  it("combines rapid zoom steps while keeping artist markers and names the same size", async () => {
+    await unmount();
+    browser({ still: false });
+    mount();
+    await render(explorer());
+    const radius = () => Number(node("Anna").querySelector("circle")!.getAttribute("r")) / unit();
+    const textSize = () => Number(find(".dx-node-name").getAttribute("font-size")) / unit();
+    const startRadius = radius();
+    const startText = textSize();
+    const grid = find(".dx-web-grid");
+    await click(control("Zoom in"));
+    await click(control("Zoom in"));
+    expect(zoom()).toBe("100%");
+    await settle(64);
+    expect(Number.parseInt(zoom()!)).toBeGreaterThan(100);
+    expect(Number.parseInt(zoom()!)).toBeLessThan(182);
+    expect(radius()).toBeCloseTo(startRadius);
+    expect(textSize()).toBeCloseTo(startText);
+    await settle(220);
+    expect(zoom()).toBe("182%");
+    expect(Number.parseFloat(grid.style.backgroundSize)).toBeCloseTo(45.5625);
+    expect(radius()).toBeCloseTo(startRadius);
+    await click(control("Zoom out"));
+    await click(control("Show everyone"));
+    await settle(220);
+    expect(zoom()).toBe("100%");
+  });
+
+  it("lets zoom take over the camera while new artists finish moving into place", async () => {
+    await unmount();
+    browser({ still: false });
+    mount();
+    await render(explorer());
+    await doubleClick(node("Dev"));
+    await settle(64);
+    const eve = node("The Eve Band");
+    const first = eve.getAttribute("transform");
+    await wheel(svg(), -100);
+    await settle(220);
+    const zoomed = view();
+    await settle(550);
+    expect(eve.getAttribute("transform")).not.toBe(first);
+    expect(view()).toEqual(zoomed);
   });
 
   it("drags by the background, and stops on release", async () => {
@@ -308,12 +394,53 @@ describe("moving", () => {
   it("pinches with two fingers", async () => {
     await render(explorer());
     const width = view()[2];
-    await pointer(svg(), "pointerdown", 300, 300, 1);
-    await pointer(svg(), "pointerdown", 400, 300, 2);
-    await pointer(svg(), "pointermove", 500, 300, 2); // twice as far apart
+    const at = worldAt(350, 300);
+    const touch = { pointerType: "touch" };
+    await pointer(svg(), "pointerdown", 300, 300, 1, touch);
+    await pointer(node("Dev"), "pointerdown", 400, 300, 2, touch);
+    await pointer(node("Dev"), "pointermove", 450, 300, 2, touch);
+    await pointer(node("Dev"), "lostpointercapture", 450, 300, 2, touch);
+    await pointer(svg(), "pointermove", 500, 300, 2, touch); // twice as far apart
     expect(view()[2]).toBeCloseTo(width / 2, 3);
-    await pointer(svg(), "pointercancel", 500, 300, 2);
-    await pointer(svg(), "pointerup", 300, 300, 1);
+    worldAt(400, 300).forEach((value, i) => expect(value).toBeCloseTo(at[i]));
+    await pointer(svg(), "pointercancel", 500, 300, 2, touch);
+    await pointer(svg(), "pointerup", 300, 300, 1, touch);
+  });
+
+  it("distinguishes dragging an artist from selecting one", async () => {
+    await render(explorer());
+    const start = view();
+    const dev = node("Dev");
+    await pointer(dev, "pointerdown", 100, 100, 1, { button: 2 });
+    await pointer(dev, "pointermove", 125, 100);
+    expect(view()).toEqual(start);
+    await pointer(dev, "pointerdown", 100, 100);
+    await pointer(dev, "pointermove", 102, 100);
+    expect(view()).toEqual(start);
+    await pointer(dev, "pointermove", 125, 100);
+    expect(svg().hasAttribute("data-panning")).toBe(true);
+    expect(view()[0]).toBeCloseTo(start[0] - 25 * unit());
+    await pointer(svg(), "lostpointercapture", 125, 100);
+    await click(dev, { detail: 1 });
+    expect(chosen()).toBe("Anna");
+    await pointer(dev, "pointerdown", 125, 100);
+    await pointer(dev, "pointerup", 125, 100);
+    await click(dev, { detail: 1 });
+    expect(chosen()).toBe("Dev");
+  });
+
+  it("ends panning when the window loses focus", async () => {
+    await render(explorer());
+    await pointer(svg(), "pointerdown", 100, 100);
+    await pointer(svg(), "pointermove", 150, 100);
+    const panned = view();
+    const dev = node("Dev");
+    await pointer(dev, "pointerover", 150, 100);
+    expect(svg().hasAttribute("data-focused")).toBe(false);
+    await act(async () => window.dispatchEvent(new Event("blur")));
+    await pointer(svg(), "pointermove", 200, 100);
+    expect(view()).toEqual(panned);
+    expect(svg().hasAttribute("data-panning")).toBe(false);
   });
 
   it("walks with the arrow keys, opens with Enter, and zooms with plus, minus and zero", async () => {

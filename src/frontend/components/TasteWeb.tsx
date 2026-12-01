@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Check, Compass, Copy, GitCompareArrows, LoaderCircle, Network, RotateCcw, Upload } from 'lucide-react';
+import { FriendPathsButton } from '@/discover/components/FriendPathsShare';
 import { ApiError, createRoom, joinRoom, readRoom, tasteWeb } from '../api';
 import { sourceNote } from '../credits';
 import { parsePlaylist } from '../playlist';
@@ -348,7 +349,7 @@ export function Friends({ profile, ...props }: Props & { profile: MusicProfile }
     </div>;
   }
   return <div className="connection-web-page">
-    <div className="web-page-heading"><h1>Friends</h1></div>
+    <div className="web-page-heading"><h1>Friends</h1><FriendPathsButton /></div>
     <section className="web-workspace" aria-label="Friends workspace">{body}</section>
   </div>;
 }

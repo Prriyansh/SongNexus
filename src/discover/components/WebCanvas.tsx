@@ -1,25 +1,40 @@
 "use client";
 
-import { Maximize, Minus, Plus, Undo2 } from "lucide-react";
+import { Expand, Minus, Plus, Undo2 } from "lucide-react";
 import {
   useEffect,
   useId,
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
+import {
+  clampWebZoom,
+  MAX_WEB_ZOOM,
+  MIN_WEB_ZOOM,
+  WEB_ZOOM_STEP,
+  webWheelUnit,
+  webWheelZoom,
+} from "@/shared/web-zoom";
 import { photoAt } from "../lib/images";
 import {
   ARROWS,
   edgeKey,
   nextInDirection,
+  panView,
+  pointInView,
   radiusOf,
+  viewCenter,
+  viewUnit,
+  viewZoom,
   visibleLabels,
   zoomView,
   type Label,
   type Point,
+  type Size,
   type View,
   type Web,
 } from "../lib/layout";
@@ -27,13 +42,14 @@ import { CATEGORY_LABELS } from "../lib/types";
 import { initialsOf } from "./parts";
 
 const LABEL_PX = 12;
-const ZOOM_STEP = 1.3;
-const WHEEL_STEP = 1.12;
+const GRID_PX = 25;
+const DRAG_PX = 4;
 
 type Props = {
   web: Web;
   points: ReadonlyMap<string, Point>;
   view: View;
+  fitted: View;
   selected: string;
   opening: string | null;
   canUndo: boolean;
@@ -42,18 +58,22 @@ type Props = {
   onUndo: () => void;
   onFit: () => void;
   onView: (change: (view: View) => View) => void;
+  onZoom: (factor: number, focal: Point, size: Size) => void;
 };
 
-const middle = (view: View): Point => ({ x: view.x + view.width / 2, y: view.y + view.height / 2 });
+const midpoint = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** The drawing of a connection web: drag to move, scroll or pinch to zoom, arrow keys to walk. */
 export default function WebCanvas(props: Props) {
-  const { web, points, view, selected, opening, canUndo, onSelect, onOpen, onUndo, onFit, onView } =
-    props;
+  const { web, points, view, fitted, selected, opening, canUndo } = props;
+  const { onSelect, onOpen, onUndo, onFit, onView, onZoom } = props;
   const clip = useId();
   const svg = useRef<SVGSVGElement>(null);
   const pointers = useRef(new Map<number, Point>());
+  const moved = useRef(false);
   const [box, setBox] = useState({ width: 800, height: 620 });
+  const [panning, setPanning] = useState(false);
   const [hovered, setHovered] = useState<string | null>(null);
   const focus = hovered ?? selected;
 
@@ -64,23 +84,44 @@ export default function WebCanvas(props: Props) {
       if (width && height) setBox({ width, height });
     });
     observer.observe(element);
+    const endGesture = () => {
+      pointers.current.clear();
+      setPanning(false);
+    };
+    window.addEventListener("blur", endGesture);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("blur", endGesture);
+    };
+  }, []);
+
+  useEffect(() => {
+    const element = svg.current!;
     // React listens to the wheel passively, so zooming without scrolling the page needs its own.
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
-      const factor = event.deltaY > 0 ? WHEEL_STEP : 1 / WHEEL_STEP;
-      const at = { x: event.clientX, y: event.clientY };
-      onView((v) => zoomView(v, factor, toWorld(element, v, at)));
+      const bounds = element.getBoundingClientRect();
+      const multiplier = webWheelUnit(event.deltaMode, bounds.height);
+      if (event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
+        onView((v) => panView(v, box, -(event.deltaX || event.deltaY) * multiplier, 0));
+      } else if (event.deltaY) {
+        element.focus({ preventScroll: true });
+        const at = { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+        onZoom(webWheelZoom(event.deltaY * multiplier, event.ctrlKey), at, box);
+      }
     };
     element.addEventListener("wheel", onWheel, { passive: false });
-    return () => {
-      observer.disconnect();
-      element.removeEventListener("wheel", onWheel);
-    };
-  }, [onView]);
+    return () => element.removeEventListener("wheel", onWheel);
+  }, [box, onView, onZoom]);
 
-  // World units per screen pixel: names keep one size on screen however far the view is.
-  const unit = Math.max(view.width / box.width, view.height / box.height);
+  const unit = viewUnit(view, box);
+  const scale = viewZoom(view, fitted, box);
+  const zoomPercent = Math.round(scale * 100);
+  // Only spacing changes with zoom. Photos, rings and names keep their screen size.
+  const markerScale = 1 / scale;
   const fontSize = LABEL_PX * unit;
+  const center = viewCenter(view);
+  const gridSize = GRID_PX * scale;
 
   const near = useMemo(() => {
     const ids = new Set([focus]);
@@ -93,35 +134,61 @@ export default function WebCanvas(props: Props) {
       id: node.id,
       text: node.name,
       ...points.get(node.id)!,
-      radius: radiusOf(node, web.center),
+      radius: radiusOf(node, web.center) * markerScale,
       priority: (near.has(node.id) ? 1000 : 0) - i,
       always: node.id === focus || node.id === web.center,
     }));
     return visibleLabels(all, fontSize);
-  }, [web, points, focus, near, fontSize]);
+  }, [web, points, focus, near, fontSize, markerScale]);
 
   const strongest = Math.max(1, ...web.edges.map((e) => e.strength));
   const used = [...new Set(web.edges.map((e) => e.category))];
+
+  const onPointerDown = (event: PointerEvent<SVGSVGElement>) => {
+    if (event.button !== 0 || pointers.current.size >= 2) return;
+    if (!pointers.current.size) moved.current = false;
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if ((event.target as Element).closest(".dx-node")) return;
+    if (event.pointerType !== "touch") event.currentTarget.focus({ preventScroll: true });
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
 
   const onPointerMove = (event: PointerEvent<SVGSVGElement>) => {
     const before = pointers.current.get(event.pointerId);
     if (!before) return;
     const element = event.currentTarget;
     const now = { x: event.clientX, y: event.clientY };
-    const other = [...pointers.current].find(([id]) => id !== event.pointerId)?.[1];
+    const other = [...pointers.current.values()].find((point) => point !== before);
+    if (!other && !moved.current && distance(now, before) < DRAG_PX) return;
+    if (!moved.current) {
+      moved.current = true;
+      setPanning(true);
+      setHovered(null);
+      if (event.pointerType !== "touch") element.focus({ preventScroll: true });
+    }
+    element.setPointerCapture(event.pointerId);
     pointers.current.set(event.pointerId, now);
     if (other) {
-      const spread = (p: Point) => Math.hypot(p.x - other.x, p.y - other.y) || 1;
-      const center = { x: (now.x + other.x) / 2, y: (now.y + other.y) / 2 };
-      onView((v) => zoomView(v, spread(before) / spread(now), toWorld(element, v, center)));
-    } else {
+      const from = midpoint(before, other);
+      const to = midpoint(now, other);
+      const { left, top } = element.getBoundingClientRect();
+      const factor = Math.max(1, distance(now, other)) / Math.max(1, distance(before, other));
       onView((v) => {
-        const scale = Math.max(v.width / box.width, v.height / box.height);
-        return { ...v, x: v.x - (now.x - before.x) * scale, y: v.y - (now.y - before.y) * scale };
+        const zoom = viewZoom(v, fitted, box);
+        const next = clampWebZoom(zoom * factor);
+        const around = pointInView(v, box, { x: from.x - left, y: from.y - top });
+        return panView(zoomView(v, zoom / next, around), box, to.x - from.x, to.y - from.y);
       });
+    } else {
+      onView((v) => panView(v, box, now.x - before.x, now.y - before.y));
     }
   };
-  const release = (event: PointerEvent) => pointers.current.delete(event.pointerId);
+
+  const release = (event: PointerEvent) => {
+    if (pointers.current.delete(event.pointerId) && !pointers.current.size) setPanning(false);
+  };
+
+  const zoom = (factor: number) => onZoom(factor, { x: box.width / 2, y: box.height / 2 }, box);
 
   const onKeyDown = (event: KeyboardEvent<SVGSVGElement>) => {
     const arrow = ARROWS[event.key];
@@ -130,31 +197,42 @@ export default function WebCanvas(props: Props) {
       onSelect(next);
       svg.current?.querySelector<SVGGElement>(`[data-id="${next}"]`)?.focus();
     } else if (event.key === "Enter") onOpen(selected);
-    else if (event.key === "+" || event.key === "=") zoom(1 / ZOOM_STEP);
-    else if (event.key === "-") zoom(ZOOM_STEP);
+    else if (event.key === "+" || event.key === "=") zoom(WEB_ZOOM_STEP);
+    else if (event.key === "-") zoom(1 / WEB_ZOOM_STEP);
     else if (event.key === "0") onFit();
     else if (!arrow) return;
     event.preventDefault();
   };
-  const zoom = (factor: number) => onView((v) => zoomView(v, factor, middle(v)));
-
   return (
     <div className="dx-web">
+      <div
+        className="dx-web-grid"
+        aria-hidden="true"
+        style={{
+          backgroundPosition: `${box.width / 2 - center.x / unit}px ${box.height / 2 - center.y / unit}px`,
+          backgroundSize: `${gridSize}px ${gridSize}px`,
+        }}
+      />
       <svg
         ref={svg}
         viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`}
+        style={{ "--dx-marker-scale": markerScale } as CSSProperties}
         role="group"
-        aria-label="Connection web. Arrow keys move between artists, Enter opens one, plus and minus zoom. The list after it has the same content."
+        tabIndex={-1}
+        aria-label="Connection web. Drag to pan, scroll or pinch to zoom. Arrow keys move between artists, Enter opens one, plus and minus zoom, and zero fits everyone. The list after it has the same content."
         data-focused={hovered !== null || undefined}
-        onPointerDown={(event) => {
-          pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-          if ((event.target as Element).closest(".dx-node")) return;
-          event.currentTarget.setPointerCapture(event.pointerId);
-        }}
+        data-panning={panning || undefined}
+        onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={release}
         onPointerCancel={release}
         onPointerLeave={release}
+        onLostPointerCapture={(event) => {
+          if (event.target === event.currentTarget) release(event);
+        }}
+        onClickCapture={(event) => {
+          if (moved.current && event.detail > 0) event.stopPropagation();
+        }}
         onKeyDown={onKeyDown}
       >
         <defs>
@@ -174,13 +252,14 @@ export default function WebCanvas(props: Props) {
               y1={p.y}
               x2={q.x}
               y2={q.y}
-              strokeWidth={1 + 5 * Math.sqrt(e.strength / strongest)}
+              strokeWidth={(1 + 5 * Math.sqrt(e.strength / strongest)) * markerScale}
             />
           );
         })}
         {web.nodes.map((node) => {
           const p = points.get(node.id)!;
-          const r = radiusOf(node, web.center);
+          const radius = radiusOf(node, web.center);
+          const r = radius * markerScale;
           return (
             <g
               key={node.id}
@@ -198,13 +277,15 @@ export default function WebCanvas(props: Props) {
               aria-label={node.name}
               onClick={() => onSelect(node.id)}
               onDoubleClick={() => onOpen(node.id)}
-              onPointerEnter={(event) => event.pointerType === "mouse" && setHovered(node.id)}
+              onPointerEnter={(event) => {
+                if (event.pointerType === "mouse" && !panning) setHovered(node.id);
+              }}
               onPointerLeave={() => setHovered(null)}
             >
               <circle className="dx-node-face" r={r} />
               {node.photo ? (
                 <image
-                  href={photoAt(node.photo, r * 2)}
+                  href={photoAt(node.photo, radius * 2)}
                   x={-r}
                   y={-r}
                   width={r * 2}
@@ -230,7 +311,7 @@ export default function WebCanvas(props: Props) {
               className="dx-node-name"
               data-near={near.has(node.id) || undefined}
               x={p.x}
-              y={p.y + radiusOf(node, web.center) + fontSize * 1.15}
+              y={p.y + radiusOf(node, web.center) * markerScale + fontSize * 1.15}
               fontSize={fontSize}
               strokeWidth={fontSize / 3}
             >
@@ -239,28 +320,31 @@ export default function WebCanvas(props: Props) {
           );
         })}
       </svg>
-      <div className="dx-web-tools" role="group" aria-label="View">
-        <button type="button" onClick={onUndo} disabled={!canUndo} aria-label="Undo" title="Undo">
-          <Undo2 size={17} aria-hidden="true" />
-        </button>
+      <div className="dx-web-tools" role="group" aria-label="Map controls">
         <button
           type="button"
-          onClick={() => zoom(1 / ZOOM_STEP)}
-          aria-label="Zoom in"
-          title="Zoom in"
-        >
-          <Plus size={17} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          onClick={() => zoom(ZOOM_STEP)}
+          onClick={() => zoom(1 / WEB_ZOOM_STEP)}
+          disabled={zoomPercent <= MIN_WEB_ZOOM * 100}
           aria-label="Zoom out"
           title="Zoom out"
         >
           <Minus size={17} aria-hidden="true" />
         </button>
+        <output aria-label="Map zoom" aria-live="off">{zoomPercent}%</output>
+        <button
+          type="button"
+          onClick={() => zoom(WEB_ZOOM_STEP)}
+          disabled={zoomPercent >= MAX_WEB_ZOOM * 100}
+          aria-label="Zoom in"
+          title="Zoom in"
+        >
+          <Plus size={17} aria-hidden="true" />
+        </button>
         <button type="button" onClick={onFit} aria-label="Show everyone" title="Show everyone">
-          <Maximize size={17} aria-hidden="true" />
+          <Expand size={17} aria-hidden="true" />
+        </button>
+        <button type="button" onClick={onUndo} disabled={!canUndo} aria-label="Undo" title="Undo">
+          <Undo2 size={17} aria-hidden="true" />
         </button>
       </div>
       <ul className="dx-legend" aria-label="Line colors">
@@ -272,14 +356,4 @@ export default function WebCanvas(props: Props) {
       </ul>
     </div>
   );
-}
-
-/** Where a point on screen is in the web. The drawing is centered in its box, at one scale. */
-function toWorld(element: Element, view: View, at: Point): Point {
-  const box = element.getBoundingClientRect();
-  const scale = Math.max(view.width / box.width, view.height / box.height);
-  return {
-    x: view.x + view.width / 2 + (at.x - box.left - box.width / 2) * scale,
-    y: view.y + view.height / 2 + (at.y - box.top - box.height / 2) * scale,
-  };
 }

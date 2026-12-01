@@ -39,7 +39,7 @@ describe('the steps', () => {
 
   it('cover every part of the app, in the sidebar’s order', () => {
     const titles = TOUR_STEPS.map((s) => s.title).join(' | ');
-    for (const part of ['About Me', 'Explore', 'Connection Web', 'Friends', 'Discover', 'Six Degrees', 'Ask', 'Games', 'Library', 'Around You', 'You'])
+    for (const part of ['About Me', 'Compare', 'Connection Web', 'Friends', 'Discover', 'Six Degrees', 'Ask', 'Games', 'Library', 'Around You', 'You'])
       expect(titles).toContain(part);
     const pages = [...new Set(TOUR_STEPS.flatMap((s) => (s.path ? [s.path] : [])))];
     expect(pages).toEqual(['/about', '/compare/artists', '/connections', '/friends', '/discover']);

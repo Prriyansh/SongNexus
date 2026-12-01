@@ -78,9 +78,10 @@ function check(html: string) {
     if (kind) expect(known[kind as Kind](id), href).toBe(true);
     else if (href.startsWith("/discover")) {
       const url = new URL(href, "http://x");
-      expect(["/discover", "/discover/six-degrees", "/discover/connections"]).toContain(
-        url.pathname,
-      );
+      expect([
+        "/discover", "/discover/six-degrees", "/discover/connections", "/discover/stories",
+        "/discover/ask", "/discover/games", "/discover/around",
+      ]).toContain(url.pathname);
       for (const key of ["from", "to", "artist"]) {
         const at = url.searchParams.get(key);
         if (at) expect(known.artist(at), href).toBe(true);

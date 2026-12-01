@@ -39,7 +39,7 @@ type Lookup = ReturnType<typeof useAsync<Details>>;
 
 const rolesOf = (c: Collaborator) => roleText([...new Set([...c.roles.a, ...c.roles.b])]);
 
-/** The Explore page: two artists or two songs side by side, and everything that connects them. */
+/** The Compare page shows two artists or two songs side by side. */
 export function Explore({ comparison, onComparison, onRole, onDetails, note, onDismissNote, profile }: Props) {
   const { kind, left, right } = comparison;
   const role = comparison.role;
@@ -73,7 +73,7 @@ export function Explore({ comparison, onComparison, onRole, onDetails, note, onD
     <div className="explore-page">
       <div className="page-heading">
         <div>
-          <h1>Find the connection.</h1>
+          <h1>Compare</h1>
           <p>Compare two tracks or artists, follow their shared connections, and discover the people behind the sound.</p>
         </div>
         <Segment value={kind} onChange={(next) => onComparison(comparisonFor(next))} />
