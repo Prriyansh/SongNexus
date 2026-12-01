@@ -27,6 +27,8 @@ export function sixDegreesHref(state: Ends & Partial<SixDegreesState>): string {
 
 export const storyHref = (n: number) => `/discover/stories?story=${n}`;
 
+export const FRIEND_PATHS_HREF = "/discover/friends";
+
 /** Friend paths compare this many artists from each side. */
 export const FRIEND_SIDE = 5;
 
@@ -34,7 +36,7 @@ export const FRIEND_SIDE = 5;
 export function friendHref(ids: string[], name: string): string {
   const params = new URLSearchParams({ with: ids.join(",") });
   if (name.trim()) params.set("name", name.trim());
-  return `/discover/friends?${params}`;
+  return `${FRIEND_PATHS_HREF}?${params}`;
 }
 
 /** `opened` are the artists whose connections were opened after the starting one, in order. */

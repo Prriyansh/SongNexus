@@ -56,15 +56,18 @@ export async function press(element: Element, key: string) {
   return event;
 }
 
-export const pointer = (element: Element, type: string, x: number, y: number, id = 1) =>
+export const pointer = (
+  element: Element, type: string, x: number, y: number, id = 1,
+  { pointerType = "mouse", button = 0 } = {},
+) =>
   act(async () => {
-    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y });
-    Object.assign(event, { pointerId: id, pointerType: "mouse" });
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button });
+    Object.assign(event, { pointerId: id, pointerType });
     element.dispatchEvent(event);
   });
 
-export async function wheel(element: Element, deltaY: number) {
-  const event = new WheelEvent("wheel", { deltaY, bubbles: true, cancelable: true });
+export async function wheel(element: Element, deltaY: number, init?: WheelEventInit) {
+  const event = new WheelEvent("wheel", { deltaY, bubbles: true, cancelable: true, ...init });
   await act(async () => void element.dispatchEvent(event));
   return event;
 }

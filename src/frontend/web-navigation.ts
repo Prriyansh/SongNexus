@@ -1,8 +1,10 @@
+import { clampWebZoom, webZoomAt } from '@/shared/web-zoom';
+
+export { MAX_WEB_ZOOM, MIN_WEB_ZOOM } from '@/shared/web-zoom';
+
 export type WebCamera = { x: number; y: number; zoom: number };
 export type MapPoint = { x: number; y: number };
 
-export const MIN_WEB_ZOOM = .62;
-export const MAX_WEB_ZOOM = 4;
 export const initialWebCamera = (): WebCamera => ({ x: 0, y: 0, zoom: 1 });
 /** The two-artist comparison's discovery breadth: zooming out finds more styles, zooming in more nearby artists. */
 export const scopeForZoom = (zoom: number) => zoom >= 1.3 ? -1 : zoom >= .95 ? 0 : zoom >= .78 ? 1 : 2;
@@ -10,7 +12,7 @@ export const zoomForScope = (scope: number) => [1.6, 1, .85, .68][Math.max(0, Ma
 
 /** Keep the world point under the pointer fixed as the camera zoom changes. */
 export function zoomWebCamera(camera: WebCamera, zoom: number, focal: MapPoint): WebCamera {
-  const next = Math.max(MIN_WEB_ZOOM, Math.min(MAX_WEB_ZOOM, zoom));
+  const next = clampWebZoom(zoom);
   const ratio = next / camera.zoom;
   return { zoom: next, x: focal.x - (focal.x - camera.x) * ratio, y: focal.y - (focal.y - camera.y) * ratio };
 }
@@ -37,7 +39,5 @@ export function focusArtistAt(nodes: ({ id: string } & MapPoint)[], point: MapPo
 }
 
 export function interpolateWebZoom(start: WebCamera, zoom: number, focal: MapPoint, progress: number): WebCamera {
-  const t = Math.max(0, Math.min(1, progress));
-  const eased = 1 - (1 - t) ** 3;
-  return zoomWebCamera(start, start.zoom + (zoom - start.zoom) * eased, focal);
+  return zoomWebCamera(start, webZoomAt(start.zoom, zoom, progress), focal);
 }

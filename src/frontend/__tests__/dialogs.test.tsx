@@ -11,7 +11,7 @@ import { killBill, vampireDetails } from './fixtures';
 
 const api = vi.hoisted(() => ({ searchSongs: vi.fn() }));
 vi.mock('../api', () => api);
-import { Modal } from '../components/Modal';
+import { Modal } from '@/shared/Modal';
 import { PlaylistUpload } from '../components/PlaylistUpload';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

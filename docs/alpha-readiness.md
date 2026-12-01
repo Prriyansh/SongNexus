@@ -47,7 +47,9 @@ only its test users (up to 100) can connect.
    import a data file),
    `/discover/friends`, `/discover/around`, `/discover/you`, and the app at `/` (Explore, About Me,
    Connection Web, Friends).
-3. With sign-in on: sign in on You, play a game, sign in from another browser, and see the result
+3. Run `cd e2e && npm run test:live` (with `LIVE_URL=https://…` for a deployment other than the main
+   one). It uses every feature on the deployed site and skips, by name, what a missing setting keeps off.
+4. With sign-in on: sign in on You, play a game, sign in from another browser, and see the result
    there.
 
 ## 3. What CI holds
@@ -60,8 +62,11 @@ Pull requests to `main` run (`.github/workflows/`):
   client modules);
 - `song_compare` (pytest) and the catalog export at 100% coverage;
 - the production build;
-- browser tests against the production build on a desktop and a phone: every Discover page for
-  WCAG A/AA, width, titles and weight, and every feature used end to end.
+- browser tests against the production build on a desktop and a phone, of the whole app: every page for
+  WCAG A/AA and width, and every feature used end to end. They run twice: on a site with no settings,
+  and on one with every setting, its services (Google, Gemini, Redis, Spotify, YouTube, the sound
+  service, ListenBrainz, Last.fm, Deezer) stood in for, including sign-in, accounts, Around You and
+  storage going down.
 
 ## 4. Safeguards
 
@@ -98,8 +103,8 @@ Pull requests to `main` run (`.github/workflows/`):
 - On Gemini's free tier, Google may use the questions AI search reads to improve its products.
 - No Content Security Policy yet: Google's sign-in script and the app's inline styles need one
   written with care.
-- Browser tests cover Discover; the app at `/` is tested whole in jsdom with its sources stubbed,
-  since a real browser run would call MusicBrainz and the other sources live.
+- The browser tests stand in for every outside service, so nothing but `npm run test:live` meets the
+  real ones; it can't sign in with a person's Google, Spotify or YouTube account, so do that by hand.
 
 ## 6. If something goes wrong
 

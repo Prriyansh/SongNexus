@@ -1,35 +1,11 @@
 "use client";
 
-import { Check, Copy } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { friendPaths, type FriendPaths as Paths } from "../api";
-import { topIn, TOP_KEY } from "../lib/account-data";
-import { FRIEND_SIDE, friendHref } from "../lib/links";
-import { favouritesIn, PROFILE_KEY } from "../lib/stored";
 import { entityHref, type ArtistRef } from "../lib/types";
-import { AppLink, ArtistCard, Avatar, plural, Reasons, Section, Skeleton } from "./parts";
-import { keyOf, myArtists, useListening } from "./useListening";
-import { useStored } from "./useStored";
-
-
-function CopyLink({ path }: { path: string }) {
-  const [copied, setCopied] = useState<boolean | null>(null);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(new URL(path, window.location.origin).href);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  };
-  return (
-    <button type="button" className="dx-button" onClick={() => void copy()}>
-      {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-      <span aria-live="polite">{copied ? "Copied" : copied === false ? "Couldn’t copy" : "Copy your link"}</span>
-    </button>
-  );
-}
+import { FriendArtistsHelp, FriendPathsButton, useFriendArtists } from "./FriendPathsShare";
+import { ArtistCard, Avatar, plural, Reasons, Section, Skeleton } from "./parts";
 
 function Chain({ artists }: { artists: ArtistRef[] }) {
   return (
@@ -112,40 +88,13 @@ function Compare({ mine, theirs, friend }: { mine: string[]; theirs: string[]; f
 
 /** Friend paths: share your artists as a link; opened with a friend's, how yours and theirs connect. */
 export default function FriendPaths({ theirs, friend }: { theirs: ArtistRef[]; friend: string }) {
-  const { connected, heard, imports } = useListening();
-  const favourites = favouritesIn(useStored(PROFILE_KEY)).artists;
-  const top = topIn(useStored(TOP_KEY)).map((v) => v.id);
-  const [name, setName] = useState("");
-  const waiting = connected.some((c) => !heard[keyOf(c)]);
-  const mine = myArtists(connected, heard, favourites, top, imports).slice(0, FRIEND_SIDE);
+  const { mine, waiting } = useFriendArtists();
   if (waiting) return <Skeleton panels={2} />;
-  if (!mine.length)
-    return (
-      <p className="dx-panel dx-hint">
-        First tell Song Nexus what you like: connect a service in{" "}
-        <Link href="/discover/library" prefetch={false}>
-          Library
-        </Link>{" "}
-        or add favourites in <AppLink href="/about">About Me</AppLink>.
-      </p>
-    );
+  if (!mine.length) return <FriendArtistsHelp className="dx-panel dx-hint" />;
   return (
     <>
       {theirs.length > 0 && <Compare mine={mine} theirs={theirs.map((a) => a.id)} friend={friend} />}
-      <Section title="Send your artists to a friend" note="The link carries your top artists in the catalog and the name you give; nothing else.">
-        <div className="dx-ask-row">
-          <div className="dx-field">
-            <input
-              aria-label="Your name, if you want it on the link"
-              placeholder="Your name (optional)"
-              value={name}
-              maxLength={24}
-              onChange={(event) => setName(event.target.value)}
-            />
-          </div>
-          <CopyLink path={friendHref(mine, name)} />
-        </div>
-      </Section>
+      <div><FriendPathsButton mine={mine} /></div>
     </>
   );
 }

@@ -1,6 +1,6 @@
 # e2e/
 
-Browser tests of Discover, against the production build. They have their own `package.json`, so the
+Browser tests of the whole app, against the production build. They have their own `package.json`, so the
 app's dependencies don't change. `.github/workflows/discover.yml` runs them on pull requests.
 
 ```bash
@@ -8,6 +8,8 @@ npm run build                          # in the repository's root
 cd e2e && npm ci
 npx playwright install chromium        # once
 npm test
+npm run build:connected && npm run test:connected   # the site with every setting, its services stood in for
+npm run test:live      # the deployed site (LIVE_URL=https://… for another)
 ```
 
 `E2E_BROWSER=msedge npm test` uses a browser already on the machine instead. The test server keeps
@@ -26,6 +28,18 @@ started yourself, start it with that set: `SONG_NEXUS_MEMORY_STORE=1 npx next st
   username, and importing a Spotify zip, a YouTube Music Takeout and an Apple Music CSV made in the
   test, then everything together), Friend paths, You and Around You as someone uses them; the health check, security headers, and personal
   pages kept out of search engines.
+- `tests/explore.spec.mjs`, `connection-web.spec.mjs`, `about.spec.mjs`, `friends.spec.mjs` — the main
+  app as someone uses it: comparisons, collaborators and the graph; the Connection Web's modes, mouse
+  and wheel; About Me, genres, playlist files, the first-visit questions; Friends by code and link.
+  `app-quality.spec.mjs` — every page of it: WCAG A and AA, and width. `app-data.mjs` answers its data
+  routes with the unit tests' typed fixtures, so nothing reaches MusicBrainz. `zip.mjs` makes data files.
+- `connected.config.mjs`, `connected/` — a site with every setting (`settings.mjs`, none a real key).
+  `fake-services.mjs`, loaded into the server, answers Google's keys, Gemini, Redis, the sound service,
+  ListenBrainz, Last.fm and Deezer, so the server's own code runs whole; a service with no stand-in
+  fails the run. `login`, `around`, `music` (Spotify, YouTube, usernames), `services` (AI search, room
+  codes, sound, safeguards), and `outage` (storage down, last and alone). `people.mjs` signs people in.
+- `live.config.mjs`, `live/live.spec.mjs` — every feature on the deployed site with its real services,
+  named as the team's list names it; what needs a setting the site lacks is skipped, naming it.
 - `tests/tour.spec.mjs` — the walkthrough on a first visit, all the way through both halves of the
   app (every step lit, the menu standing in for the sidebar on a phone), the Tour button, Back, ✕
   and Esc. The app's own data routes are answered as busy, so nothing reaches the internet.

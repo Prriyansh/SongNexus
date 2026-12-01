@@ -14,7 +14,9 @@ export function Modal({ children, onClose, label, drawer = false }: { children: 
     document.body.style.overflow = 'hidden';
     // The dialog is mounted for as long as this effect runs, so its ref is set.
     const dialog = ref.current!;
-    const focusable = () => Array.from(dialog.querySelectorAll<HTMLElement>('button:not(:disabled), input, textarea, select, [tabindex="0"]'));
+    const focusable = () => Array.from(dialog.querySelectorAll<HTMLElement>(
+      ':is(button:not(:disabled), a[href], input, textarea, select, [tabindex="0"])',
+    ));
     (focusable()[0] ?? dialog).focus();
     const handle = (e: KeyboardEvent) => {
       if (e.key === 'Escape') close.current();

@@ -1,11 +1,11 @@
 # src/discover/
 
 Discover: the people behind the music and how they connect. It is its own area at `/discover`, with
-the app's sidebar. It imports nothing from `src/frontend` or `src/lib`. The only links the other way are
-`components/SidebarLinks.tsx`, which `src/frontend/components/AppFrame.tsx` puts at the end of the sidebar,
-and `components/useSidebarPlace.ts`, which keeps how far the sidebar is scrolled from page to page;
-`components/DiscoverShell.tsx` draws the same sidebar around Discover's pages (a test compares them),
-and a top bar whose Tour button starts the app-wide walkthrough by sending the same event as the app's.
+the app's sidebar. It imports nothing from `src/frontend` or `src/lib`. The app uses `components/SidebarLinks.tsx`
+in its sidebar, `components/useSidebarPlace.ts` to keep how far the sidebar is scrolled from page to page, and
+`components/FriendPathsShare.tsx` for the Friend paths button on Friends. Both sides use the dialog in
+`src/shared/Modal.tsx`. `components/DiscoverShell.tsx` draws the same sidebar around Discover's pages (a test
+compares them) and a top bar whose Tour button starts the app-wide walkthrough.
 
 ## Pages (in `src/app/discover/`)
 
@@ -19,7 +19,7 @@ and a top bar whose Tour button starts the app-wide walkthrough by sending the s
 | `/discover/games` | Today's three games, your streak and totals, and the archive |
 | `/discover/games/[game]` | `connect`, `credits` or `link` for a day (`day`, `2026-11-28`; today without it) |
 | `/discover/library` | Your music apps (`app`, `spotify` or another app's ID): Spotify, YouTube Music, Apple Music, Last.fm, ListenBrainz, Deezer and playlist files; your sources, everything together, and Your Nexus |
-| `/discover/friends` | Friend paths: your artists as a link; opened with a friend's (`with`, `name`), the paths between |
+| `/discover/friends` | Friend paths results from a link (`with`, `name`). The sharing dialog opens from Friends and from the results page. |
 | `/discover/around` | Around You: campus and country charts from members who share (`c`, `campus:wisc.edu` or `country:SE`) |
 | `/discover/you` | Your account (sign in with Google), Top 5, hidden artists, and your data |
 | `/discover/artist/[id]`, `/song/[id]`, `/label/[id]` | By MusicBrainz ID, so links work across the app |
@@ -105,7 +105,8 @@ from its own Google Workspace domain.
   storage. Deleting one marks when (for as long as a session lasts): sessions that started before are
   signed out everywhere, and a save or join already under way checks the mark after writing and takes
   itself back. An account storage simply lacks is made again by the next save, never signed out. `lib/account-data.ts` — what is synced (game results, hidden artists, Top 5, services) and
-  how a browser's data merges with an account's (safe for the browser).
+  how a browser's data merges with an account's, keeping changes that never reached it (`IN_STEP_KEY`
+  marks what the two last had in common; safe for the browser).
 - `lib/communities.ts` — Around You: memberships, charts (locked until 5 members share; only artists
   2+ members named), daily snapshots and the weekly recap. Deleting an account leaves every
   community. `lib/places.ts` — the countries to look around (safe for the browser).

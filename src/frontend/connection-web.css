@@ -29,6 +29,7 @@
 .web-journey svg { color:#726b7d; }
 .web-map { position:relative; height:clamp(500px,calc(100dvh - 500px),760px); overflow:hidden; isolation:isolate; touch-action:none; overscroll-behavior:contain; user-select:none; cursor:grab; background:radial-gradient(ellipse at 48% 48%,#24222c50,transparent 65%); }
 .web-map:active { cursor:grabbing; }
+.is-connection-web .web-map:focus { outline:none; }
 .web-workspace .web-map { min-height:500px; }
 .web-map-grid { position:absolute; inset:0; pointer-events:none; background-image:radial-gradient(#8c849e26 .8px,transparent .8px); background-size:25px 25px; mask-image:radial-gradient(ellipse at center,#000c,transparent 77%); }
 .web-world { position:absolute; transform-origin:50% 50%; will-change:transform; }
@@ -62,6 +63,7 @@
 .web-map-controls { position:absolute; right:20px; bottom:17px; z-index:3; display:flex; align-items:center; padding:4px; border:1px solid #47414f; border-radius:8px; background:#222128ed; box-shadow:0 4px 14px #0002; cursor:default; }
 .web-map-controls .icon-button { width:30px; height:30px; color:#cfc4d5; }
 .web-map-controls output { width:60px; text-align:center; font-size:10px; color:#c7bbd1; }
+.is-connection-web .web-map:focus-visible > .web-map-controls output { color:var(--pink); text-decoration:underline; text-underline-offset:3px; }
 .web-map-controls>span { height:16px; border-left:1px solid #49414f; margin:0 5px; }
 .web-edge-card { position:absolute; bottom:64px; left:20px; z-index:4; width:330px; max-width:calc(100% - 40px); padding:17px; border:1px solid #605068; border-radius:9px; background:#27232ef5; cursor:default; box-shadow:0 12px 30px #0005; }
 .web-edge-card>.icon-button { float:right; width:22px; height:22px; }

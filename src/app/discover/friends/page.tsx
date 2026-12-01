@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import FriendPaths from "@/discover/components/FriendPaths";
 import { Avatar, Skeleton } from "@/discover/components/parts";
 import { cleanName } from "@/discover/lib/leaderboard";
-import { FRIEND_SIDE } from "@/discover/lib/links";
+import { FRIEND_PATHS_HREF, FRIEND_SIDE } from "@/discover/lib/links";
 import { pageMetadata } from "@/discover/lib/metadata";
 import { artistsIn, oneOf } from "@/discover/lib/query";
 import { graph } from "@/discover/lib/server";
@@ -13,7 +13,7 @@ export const metadata = {
   ...pageMetadata(
     "Friend paths",
     "How are your top artists connected to a friend’s? Share yours as a link and see the paths between them.",
-    "/discover/friends",
+    FRIEND_PATHS_HREF,
   ),
   robots: { index: false, follow: true },
 };

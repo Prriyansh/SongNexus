@@ -1283,13 +1283,25 @@
   align-content: center;
 }
 .dx-web {
-  position: relative;
+  display: grid;
+  grid-template-areas: "map" "legend";
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   overflow: hidden;
   border: 1px solid var(--dx-border);
   border-radius: var(--dx-radius);
   background: radial-gradient(ellipse at 50% 42%, #2a222d 0%, #1b1921 55%, #151419 100%);
 }
+.dx-web > :is(svg, .dx-web-grid, .dx-web-tools) {
+  grid-area: map;
+}
+.dx-web-grid {
+  pointer-events: none;
+  background-image: radial-gradient(#8c849e40 0.8px, transparent 0.8px);
+  mask-image: radial-gradient(ellipse at center, #000c, transparent 77%);
+}
 .dx-web svg[viewBox][role="group"] {
+  position: relative;
   display: block;
   width: 100%;
   height: min(68vh, 640px);
@@ -1298,8 +1310,12 @@
   touch-action: none;
   user-select: none;
 }
-.dx-web svg[role="group"]:active {
+.dx-web svg[role="group"][data-panning],
+.dx-web svg[data-panning] .dx-node {
   cursor: grabbing;
+}
+.dx-main .dx-web > svg[tabindex]:focus-visible {
+  box-shadow: none;
 }
 .dx-edge {
   stroke: var(--tone);
@@ -1332,7 +1348,7 @@
 .dx-node-ring {
   fill: none;
   stroke: #6d6274;
-  stroke-width: 2;
+  stroke-width: calc(2px * var(--dx-marker-scale));
   transition: stroke 0.2s;
 }
 .dx-node-name {
@@ -1352,54 +1368,71 @@
 }
 .dx-node[data-opened] .dx-node-ring {
   stroke: #e55165;
-  stroke-width: 3;
+  stroke-width: calc(3px * var(--dx-marker-scale));
 }
 .dx-node[data-center] .dx-node-ring {
   stroke: #ff718b;
-  stroke-width: 5;
+  stroke-width: calc(5px * var(--dx-marker-scale));
 }
 .dx-node[data-selected] .dx-node-ring {
   stroke: #fff;
-  stroke-width: 4;
+  stroke-width: calc(4px * var(--dx-marker-scale));
 }
 .dx-node:focus-visible .dx-node-ring {
   stroke: #ff8fa1;
-  stroke-width: 7;
+  stroke-width: calc(7px * var(--dx-marker-scale));
 }
 .dx-main .dx-node:focus-visible {
   box-shadow: none;
 }
 .dx-node[data-opening] .dx-node-ring {
   stroke: #fff;
-  stroke-dasharray: 9 7;
+  stroke-dasharray: calc(9px * var(--dx-marker-scale)) calc(7px * var(--dx-marker-scale));
   animation: dx-dash 0.7s linear infinite;
 }
 @keyframes dx-dash {
   to {
-    stroke-dashoffset: -16;
+    stroke-dashoffset: calc(-16px * var(--dx-marker-scale));
   }
 }
 
 .dx-web-tools {
-  position: absolute;
-  top: 14px;
-  right: 14px;
+  position: relative;
+  align-self: end;
+  justify-self: end;
+  margin: 0 14px 14px 0;
   display: flex;
-  overflow: hidden;
-  border: 1px solid #4b4552;
-  border-radius: 12px;
-  background: #2b2831;
+  align-items: center;
+  padding: 3px;
+  border: 1px solid #47414f;
+  border-radius: 8px;
+  background: #222128;
+  box-shadow: 0 4px 14px #0002;
 }
 .dx-web-tools button {
   display: grid;
-  width: 42px;
-  height: 42px;
+  width: 38px;
+  height: 38px;
   place-items: center;
+  border-radius: 5px;
   background: none;
-  color: #fff;
+  color: #e9e4ec;
 }
 .dx-web-tools button + button {
-  border-left: 1px solid #4b4552;
+  margin-left: 4px;
+  border-left: 1px solid #47414f;
+}
+.dx-web-tools output {
+  min-width: 46px;
+  color: #c7bbd1;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.dx-web > svg:focus-visible + .dx-web-tools output {
+  color: var(--pink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .dx-web-tools button:hover:not(:disabled) {
   background: #37333e;
@@ -1408,14 +1441,16 @@
   box-shadow: inset 0 0 0 2px #ff8fa1;
 }
 .dx-main .dx-legend {
-  position: absolute;
-  right: 16px;
-  bottom: 14px;
-  left: 16px;
+  grid-area: legend;
   display: flex;
   flex-wrap: wrap;
   gap: 4px 18px;
-  pointer-events: none;
+  padding: 10px 14px;
+  border-top: 1px solid var(--dx-border);
+  background: #1b1921;
+}
+.dx-main .dx-legend:empty {
+  display: none;
 }
 .dx-legend li {
   display: flex;

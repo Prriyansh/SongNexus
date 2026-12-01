@@ -3,7 +3,8 @@
 import type { GraphData, GraphEdge, GraphNode } from "./types";
 
 export type Point = { x: number; y: number };
-export type View = { x: number; y: number; width: number; height: number };
+export type Size = { width: number; height: number };
+export type View = Point & Size;
 export type Web = { center: string; nodes: GraphNode[]; edges: GraphEdge[]; opened: string[] };
 
 /** A web never grows past this, so it stays readable. */
@@ -158,9 +159,6 @@ export function layoutWeb(
 // Camera
 // ---------------------------------------------------------------------------
 
-const CLOSEST = 220;
-const FARTHEST = 6000;
-
 /** The part of the plane that shows every artist, with room for their names. */
 export function fitView(points: Iterable<Point>, padX = 105, padY = 64): View {
   const all = [...points];
@@ -171,14 +169,39 @@ export function fitView(points: Iterable<Point>, padX = 105, padY = 64): View {
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
-/** Zooms a view by a factor (below 1 is closer), keeping the given point where it is on screen. */
-export function zoomView(view: View, factor: number, around: Point): View {
-  const width = Math.min(FARTHEST, Math.max(CLOSEST, view.width * factor));
-  const scale = width / view.width;
+/** World units per pixel for a viewBox centered in its viewport. */
+export const viewUnit = (view: View, size: Size) =>
+  Math.max(view.width / size.width, view.height / size.height);
+
+export const viewZoom = (view: View, fitted: View, size: Size) =>
+  viewUnit(fitted, size) / viewUnit(view, size);
+
+export const viewCenter = (view: View): Point => ({
+  x: view.x + view.width / 2,
+  y: view.y + view.height / 2,
+});
+
+/** Converts a point measured from the top left of the canvas to a world point. */
+export function pointInView(view: View, size: Size, at: Point): Point {
+  const unit = viewUnit(view, size);
+  const center = viewCenter(view);
   return {
-    x: around.x - (around.x - view.x) * scale,
-    y: around.y - (around.y - view.y) * scale,
-    width,
+    x: center.x + (at.x - size.width / 2) * unit,
+    y: center.y + (at.y - size.height / 2) * unit,
+  };
+}
+
+export function panView(view: View, size: Size, dx: number, dy: number): View {
+  const unit = viewUnit(view, size);
+  return { ...view, x: view.x - dx * unit, y: view.y - dy * unit };
+}
+
+/** Zooms a viewBox by an inverse scale, keeping the given world point in place on screen. */
+export function zoomView(view: View, scale: number, around: Point): View {
+  return {
+    x: view.x + (around.x - view.x) * (1 - scale),
+    y: view.y + (around.y - view.y) * (1 - scale),
+    width: view.width * scale,
     height: view.height * scale,
   };
 }

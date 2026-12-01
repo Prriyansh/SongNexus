@@ -31,7 +31,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     path: '/compare/artists',
     target: '.compare-switch',
-    title: 'Explore',
+    title: 'Compare',
     body: 'Compare two artists or two songs. Switch between them here.',
   },
   {
@@ -84,22 +84,19 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     path: '/discover',
-    target: '.sidebar a[aria-label="Six Degrees"]',
-    fallback: MENU,
+    target: '.dx-card[href="/discover/six-degrees"]',
     title: 'Six Degrees',
-    body: 'The chain of people between any two artists. Collaborators, just below, opens one artist’s web of who they worked with.',
+    body: 'Find the chain of people between any two artists. You’ll also find Collaborators at the bottom of Discover, where you can see who an artist worked with.',
   },
   {
     path: '/discover',
-    target: '.sidebar a[aria-label="Ask"]',
-    fallback: MENU,
+    target: '.dx-card[href="/discover/ask"]',
     title: 'Ask',
     body: 'Ask in plain words, like how two artists are connected or who played on a song. Answers come from the credits.',
   },
   {
     path: '/discover',
-    target: '.sidebar a[aria-label="Games"]',
-    fallback: MENU,
+    target: '.dx-card[href="/discover/games"]',
     title: 'Games',
     body: 'Three daily games, the same for everyone: Connect, Credit check and The missing link, with streaks and a leaderboard.',
   },
@@ -112,8 +109,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     path: '/discover',
-    target: '.sidebar a[aria-label="Around You"]',
-    fallback: MENU,
+    target: '.dx-card[href="/discover/around"]',
     title: 'Around You',
     body: 'Campus and country charts, made from the artists members choose to share.',
   },

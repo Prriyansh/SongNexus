@@ -238,25 +238,20 @@ test.describe("the rest of Song Nexus", () => {
       .getByRole("button", { name: /^(Close|Skip)/ })
       .first()
       .click();
-    for (const [name, address] of [
-      ["Discover", "/discover"],
-      ["Six Degrees", "/discover/six-degrees"],
-      ["Collaborators", "/discover/connections"],
-    ]) {
-      await page.goto("/friends");
-      await openMenu(page, isMobile);
-      await page
-        .getByRole("navigation", { name: "Main navigation" })
-        .getByRole("link", { name })
-        .click();
-      await expect(page).toHaveURL(address);
-      await expect(page.locator(".topbar-left strong")).toHaveText(name);
-    }
+    await page.goto("/friends");
     await openMenu(page, isMobile);
+    const nav = page.getByRole("navigation", { name: "Main navigation" });
+    await nav.getByRole("link", { name: "Discover", exact: true }).click();
+    await expect(page).toHaveURL("/discover");
+    await expect(page.locator(".topbar-left strong")).toHaveText("Discover");
     await page
-      .getByRole("navigation", { name: "Main navigation" })
-      .getByRole("link", { name: "Friends" })
+      .getByRole("region", { name: "More to discover" })
+      .getByRole("link", { name: /^Collaborators/ })
       .click();
+    await expect(page).toHaveURL("/discover/connections");
+    await expect(page.locator(".topbar-left strong")).toHaveText("Collaborators");
+    await openMenu(page, isMobile);
+    await nav.getByRole("link", { name: "Friends", exact: true }).click();
     await expect(page).toHaveURL("/friends");
     await expect(page.locator(".topbar-left strong")).toHaveText("Friends");
     await page.goBack();
@@ -264,7 +259,7 @@ test.describe("the rest of Song Nexus", () => {
   });
 
   test("scrolls its sidebar without a scrollbar, and keeps its place", async ({ page, isMobile }) => {
-    await page.setViewportSize({ width: isMobile ? 390 : 1360, height: 600 });
+    await page.setViewportSize({ width: isMobile ? 390 : 1360, height: 440 });
     const links = page.locator(".sidebar-navigation");
     const place = () => links.evaluate((e) => e.scrollTop);
     for (const address of ["/about", "/discover"]) {
@@ -287,9 +282,9 @@ test.describe("the rest of Song Nexus", () => {
     await expect(page).toHaveURL("/discover/you");
     await expect.poll(place).toBe(before);
     // A page further up the list, opened from elsewhere: its link is brought back into view.
-    await page.goto("/discover");
+    await page.goto("/about");
     const current = page.locator(".nav-option.active");
-    await expect(current).toHaveAttribute("aria-label", "Discover");
+    await expect(current).toHaveAttribute("aria-label", "About Me");
     await expect.poll(place).toBeLessThan(before);
     await openMenu(page, isMobile);
     await expect(current).toBeInViewport({ ratio: 1 });

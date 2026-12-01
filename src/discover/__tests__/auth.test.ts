@@ -93,5 +93,14 @@ describe("sessions", () => {
     expect(sameOrigin(new Request("http://song.nexus/api", { headers: { origin: "http://song.nexus" } }))).toBe(true);
     expect(sameOrigin(new Request("http://song.nexus/api", { headers: { origin: "https://evil.example" } }))).toBe(false);
     expect(sameOrigin(new Request("http://song.nexus/api"))).toBe(false);
+    expect(sameOrigin(new Request("http://song.nexus/api", { headers: { origin: "null" } }))).toBe(false);
+  });
+
+  it("goes by the address the browser asked for, where the server has another name", () => {
+    const from = (headers: Record<string, string>) => sameOrigin(new Request("http://localhost:3000/api", { headers }));
+    expect(from({ origin: "http://127.0.0.1:3000", host: "127.0.0.1:3000" })).toBe(true);
+    expect(from({ origin: "https://song.nexus", host: "localhost:3000", "x-forwarded-host": "song.nexus, inner" })).toBe(true);
+    expect(from({ origin: "https://evil.example", host: "127.0.0.1:3000" })).toBe(false);
+    expect(from({ origin: "http://localhost:3000", host: "localhost:3000", "x-forwarded-host": "song.nexus" })).toBe(false);
   });
 });

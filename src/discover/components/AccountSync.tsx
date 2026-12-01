@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { account, saveSynced } from "../api";
-import { syncedFrom, takeOver } from "../lib/account-data";
+import { keepInStep, syncedFrom, takeOver } from "../lib/account-data";
 import { readStored, subscribeStored, writeStored } from "../lib/stored";
 
 /** Told when someone signs in or out on this page, so syncing starts or stops. */
@@ -13,7 +13,7 @@ export const SYNC_DELAY_MS = 1500;
 /**
  * Keeps a signed-in person's games, hidden artists, Top 5 and services in step: on arrival this
  * browser takes the account's (merging in what it had before any sign-in), and later changes here
- * are saved to the account.
+ * are saved to the account. One made just before leaving the page is saved on the next.
  * Draws nothing.
  */
 export default function AccountSync() {
@@ -28,7 +28,8 @@ export default function AccountSync() {
       const text = JSON.stringify(current);
       if (!signedIn || text === saved) return;
       saved = text;
-      saveSynced(current).catch(() => {
+      const kept = () => keepInStep(current, writeStored);
+      saveSynced(current).then(kept, () => {
         // Try again with the next change. Meanwhile see whether the account is still there: a
         // deleted one signs this browser out. Only the status is read, so a server that keeps
         // failing can't start a loop of saves.

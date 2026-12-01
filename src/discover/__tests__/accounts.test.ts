@@ -6,6 +6,10 @@ import { DELETE as signOutRoute, POST as signInRoute } from "@/app/api/discover/
 import {
   adopt,
   clearSynced,
+  IN_STEP_KEY,
+  inStepIn,
+  keepInStep,
+  markOf,
   mergeSynced,
   OWNER_KEY,
   ownerIn,
@@ -68,6 +72,50 @@ describe("synced data", () => {
     // next save puts it back, but never someone else's.
     expect(adopt(local, null, "me", "me")).toEqual(local);
     expect(adopt(local, null, "someone", "me")).toEqual(syncedIn({}));
+  });
+
+  it("keeps changes that never reached the account, with the account's own when it changed too", () => {
+    const before = syncedIn({ top: [artist(1)] });
+    const local = syncedIn({ top: [artist(2)], hidden: [artist(8)] });
+    const elsewhere = syncedIn({ top: [artist(1)], hidden: [artist(9)] });
+    const inStep = markOf(before);
+    // Nothing unsaved here: the account's.
+    expect(adopt(before, elsewhere, "me", "me", inStep)).toEqual(elsewhere);
+    // Changed here only.
+    expect(adopt(local, before, "me", "me", inStep)).toEqual(local);
+    // Changed in both places, or never yet in step: everything from both.
+    for (const mark of [inStep, ""]) {
+      const both = adopt(local, elsewhere, "me", "me", mark);
+      expect(both.hidden.map((a) => a.id)).toEqual([id(8), id(9)]);
+      expect(both.top).toEqual([artist(2)]);
+    }
+    // Never someone else's.
+    expect(adopt(local, before, "someone", "me", inStep)).toEqual(before);
+  });
+
+  it("marks what a browser and its account last held in common", () => {
+    const stored: Record<string, string | null> = { [TOP_KEY]: JSON.stringify([artist(5)]) };
+    const read = (key: string) => stored[key] ?? null;
+    const write = (key: string, value: unknown) => void (stored[key] = value === null ? null : JSON.stringify(value));
+    const mark = () => inStepIn(read(IN_STEP_KEY));
+    // Joined from before signing in: not in step until a save says so.
+    const held = takeOver("owner-one", syncedIn({}), read, write);
+    expect(mark()).toBe("");
+    keepInStep(held, write);
+    expect(mark()).toBe(markOf(held));
+    // A change the account hasn't had yet, found on the next page: kept, and still not in step.
+    write(TOP_KEY, [artist(6)]);
+    expect(takeOver("owner-one", held, read, write).top).toEqual([artist(6)]);
+    expect(mark()).toBe(markOf(held));
+    // Once the account has it, they are.
+    const now = syncedFrom(read);
+    takeOver("owner-one", now, read, write);
+    expect(mark()).toBe(markOf(now));
+    clearSynced(write);
+    expect(mark()).toBeNull();
+    expect([inStepIn("{broken"), inStepIn("7"), inStepIn(null)]).toEqual([null, null, null]);
+    expect(markOf(now)).not.toBe(markOf(held));
+    expect(markOf(now)).toBe(markOf(syncedIn(JSON.parse(JSON.stringify(now)))));
   });
 
   it("takes an account's data into a browser, marks whose it is, and clears it on sign-out", () => {
