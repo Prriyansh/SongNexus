@@ -2,9 +2,10 @@
 
 Discover: the people behind the music and how they connect. It is its own area at `/discover`, with
 the app's sidebar. It imports nothing from `src/frontend` or `src/lib`. The app uses `components/SidebarLinks.tsx`
-in its sidebar and `components/FriendPathsShare.tsx` for the Friend paths button on Friends. Both sides use
-the dialog in `src/shared/Modal.tsx`. `components/DiscoverShell.tsx` draws the same sidebar around Discover's
-pages and a top bar whose Tour button starts the app-wide walkthrough.
+in its sidebar, `components/useSidebarPlace.ts` to keep how far the sidebar is scrolled from page to page, and
+`components/FriendPathsShare.tsx` for the Friend paths button on Friends. Both sides use the dialog in
+`src/shared/Modal.tsx`. `components/DiscoverShell.tsx` draws the same sidebar around Discover's pages (a test
+compares them) and a top bar whose Tour button starts the app-wide walkthrough.
 
 ## Pages (in `src/app/discover/`)
 
@@ -134,7 +135,8 @@ from its own Google Workspace domain.
 `npm test` runs everything in `__tests__/`: `graph`, `views`, `helpers` and `api` (logic and routes),
 `properties` (rules checked on made-up catalogs, and paths against a plain search of every one),
 `catalog` (the committed file), `pages` (a spread of every kind of page, rendered whole, with every
-link on it followed), `components`, `shell` and `web` (controls, in jsdom) and `sidebar`.
+link on it followed), `components`, `shell` and `web` (controls, in jsdom), `sidebar` and
+`sidebar-place` (how far it is scrolled).
 `sparse-pages` renders pages from a made-up catalog with what the real one lacks (undated albums,
 a photo without an author); `corners` and `corners-ui` cover the remaining small cases, so every
 line and branch is tested. `stories` finds each kind of story in a made-up catalog built by name

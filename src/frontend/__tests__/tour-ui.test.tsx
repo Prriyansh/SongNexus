@@ -24,7 +24,7 @@ const shown = () => dialog()?.querySelector('h2')?.textContent;
 /** A stand-in page with every part Discover's steps light up, at made-up places on the screen. */
 function discoverPage() {
   app()!.innerHTML = `
-    <aside class="sidebar">${['Library', 'You'].map((n) => `<a aria-label="${n}" href="#">${n}</a>`).join('')}</aside>
+    <aside class="sidebar"><div class="sidebar-navigation">${['Library', 'You'].map((n) => `<a aria-label="${n}" href="#">${n}</a>`).join('')}</div></aside>
     <div class="dx-hero"><form class="dx-search"><input aria-label="Search"></form></div>
     <a class="dx-today" href="#">Today</a>
     <div class="dx-cards">
@@ -140,6 +140,14 @@ describe('a step', () => {
     await wait();
     // At once, so it is lit where it lands.
     expect(today.scrollIntoView).toHaveBeenCalledWith({ block: 'center', inline: 'nearest', behavior: 'instant' });
+  });
+
+  it('always brings a sidebar link into view, as it can be on the screen yet scrolled out of sight', async () => {
+    discoverPage();
+    await open('/discover', stepAt('You'));
+    await wait();
+    const you = app()!.querySelector('[aria-label="You"]')!;
+    expect(you.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
   });
 
   it('lights the menu instead on a phone, where the sidebar is tucked away, and says so', async () => {

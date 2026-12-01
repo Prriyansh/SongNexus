@@ -17,6 +17,7 @@ import { FRIEND_PATHS_HREF } from "../lib/links";
 import AccountSync from "./AccountSync";
 import { currentLink, SidebarLinks } from "./SidebarLinks";
 import { AppLink } from "./parts";
+import { useSidebarPlace } from "./useSidebarPlace";
 
 /**
  * Starts the walkthrough, which the root layout runs for both halves of the app (TOUR_EVENT in
@@ -57,7 +58,11 @@ function NavigationLinks({ pathname = null }: { pathname?: string | null }) {
   );
 }
 
-const CurrentLinks = () => <NavigationLinks pathname={usePathname()} />;
+function CurrentLinks() {
+  const pathname = usePathname();
+  useSidebarPlace(pathname);
+  return <NavigationLinks pathname={pathname} />;
+}
 const CurrentTitle = () => currentLink(usePathname())?.label ?? "Discover";
 
 /** Tells the shell a new page has arrived. */

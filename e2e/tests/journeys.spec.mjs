@@ -258,6 +258,38 @@ test.describe("the rest of Song Nexus", () => {
     await expect(page).toHaveURL("/discover/connections");
   });
 
+  test("scrolls its sidebar without a scrollbar, and keeps its place", async ({ page, isMobile }) => {
+    await page.setViewportSize({ width: isMobile ? 390 : 1360, height: 440 });
+    const links = page.locator(".sidebar-navigation");
+    const place = () => links.evaluate((e) => e.scrollTop);
+    for (const address of ["/about", "/discover"]) {
+      await page.goto(address);
+      if (address === "/about")
+        await page
+          .getByRole("button", { name: /^(Close|Skip)/ })
+          .first()
+          .click();
+      await openMenu(page, isMobile);
+      await expect(links).toHaveCSS("scrollbar-width", "none");
+      await expect(page.locator(".sidebar .brand")).toBeInViewport({ ratio: 1 });
+      await links.evaluate((e) => e.scrollTo(0, e.scrollHeight));
+      await expect(page.getByRole("link", { name: "You", exact: true })).toBeInViewport({ ratio: 1 });
+      await expect(page.locator(".sidebar .brand")).toBeInViewport({ ratio: 1 });
+    }
+    const before = await place();
+    expect(before).toBeGreaterThan(0);
+    await page.getByRole("link", { name: "You", exact: true }).click();
+    await expect(page).toHaveURL("/discover/you");
+    await expect.poll(place).toBe(before);
+    // A page further up the list, opened from elsewhere: its link is brought back into view.
+    await page.goto("/about");
+    const current = page.locator(".nav-option.active");
+    await expect(current).toHaveAttribute("aria-label", "About Me");
+    await expect.poll(place).toBeLessThan(before);
+    await openMenu(page, isMobile);
+    await expect(current).toBeInViewport({ ratio: 1 });
+  });
+
   test("opens the menu on a phone, and closes it with Escape", async ({ page, isMobile }) => {
     test.skip(!isMobile, "phones only");
     await page.goto("/discover");
