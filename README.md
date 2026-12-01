@@ -36,7 +36,7 @@ settings) add more; each page says which sources were checked or what isn't set 
 | `GOOGLE_CLIENT_ID` and `SESSION_SECRET` (32+ random characters) | Sign in with Google on Discover's You page, keeping games, Top 5, hidden artists and services the same in every browser, and joining Around You | Everything is kept in the browser |
 
 The sidebar contains **About Me**, **Connection Web**, **Friends**, **Compare**, **Discover**,
-**Library**, **Friend paths** and **You**. The **More to discover** section at the bottom of Discover
+**Library** and **You**. The **More to discover** section at the bottom of Discover
 links to **Six Degrees**, **Collaborators**, **Stories**, **Ask**, **Games** and **Around You**
 (see `src/discover/CLAUDE.md`). Library brings in
 your music apps: Spotify, YouTube Music and Apple Music by their data files (zips included, read in the browser),
@@ -44,7 +44,8 @@ Last.fm, ListenBrainz and Deezer by username, and any playlist file, then shows 
 starts from an artist, a song or your playlist, and maps what's similar: closer means more similar,
 calculated from listening data, and selecting anything says why it's there. Friends puts two playlists on
 one map, joined with a 6-character code, with colors for yours, theirs, what you share and what each of
-you should try. Compare has **2 Artists** and **2 Songs** tabs for comparing credits, with sound and
+you should try. Use **Friend paths** on Friends to share your top artists and see how they connect
+to a friend’s. Compare has **2 Artists** and **2 Songs** tabs for comparing credits, with sound and
 lyrics analysis in **2 Songs**. The standalone comparison page at <http://localhost:5050> links
 back to About Me and Compare.
 Set `NEXUS_URL` for Flask if the main app uses a different address.

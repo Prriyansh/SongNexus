@@ -8,9 +8,9 @@ import { currentLink, DISCOVER_LINKS, SidebarLinks } from "../components/Sidebar
 import { PAGES } from "@/frontend/components/AppFrame";
 
 describe("the sidebar", () => {
-  it("adds the four Discover navigation links, marking none in the rest of the app", () => {
+  it("adds the three Discover navigation links, marking none in the rest of the app", () => {
     const html = renderToStaticMarkup(<SidebarLinks />);
-    expect(DISCOVER_LINKS.map(({ label }) => label)).toEqual(["Discover", "Library", "Friend paths", "You"]);
+    expect(DISCOVER_LINKS.map(({ label }) => label)).toEqual(["Discover", "Library", "You"]);
     for (const { href, label } of DISCOVER_LINKS)
       expect(html).toContain(`href="${href}" aria-label="${label}"`);
     expect(html).not.toContain("aria-current");

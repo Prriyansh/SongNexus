@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { FRIEND_PATHS_HREF } from "../lib/links";
 import AccountSync from "./AccountSync";
 import { currentLink, SidebarLinks } from "./SidebarLinks";
 import { AppLink } from "./parts";
@@ -31,7 +32,32 @@ const APP_LINKS = [
   { href: "/compare/artists", label: "Compare", Icon: GitCompareArrows },
 ];
 
-const CurrentLinks = () => <SidebarLinks pathname={usePathname()} />;
+function NavigationLinks({ pathname = null }: { pathname?: string | null }) {
+  const onFriendPaths = currentLink(pathname)?.href === FRIEND_PATHS_HREF;
+  return (
+    <>
+      {APP_LINKS.map(({ href, label, Icon }) => {
+        const active = onFriendPaths && href === "/friends";
+        return (
+          <a
+            key={href}
+            className={active ? "nav-option active" : "nav-option"}
+            href={href}
+            aria-label={label}
+            aria-current={active ? "location" : undefined}
+          >
+            <Icon size={22} />
+            <span>{label}</span>
+            {active && <span className="nav-track" />}
+          </a>
+        );
+      })}
+      <SidebarLinks pathname={onFriendPaths ? null : pathname} />
+    </>
+  );
+}
+
+const CurrentLinks = () => <NavigationLinks pathname={usePathname()} />;
 const CurrentTitle = () => currentLink(usePathname())?.label ?? "Discover";
 
 /** Tells the shell a new page has arrived. */
@@ -116,14 +142,8 @@ export default function DiscoverShell({ children, accounts = false }: { children
         <div className="sidebar-navigation">
           <span className="nav-caption">YOUR WORKSPACE</span>
           <nav aria-label="Main navigation">
-            {APP_LINKS.map(({ href, label, Icon }) => (
-              <a key={href} className="nav-option" href={href} aria-label={label}>
-                <Icon size={22} />
-                <span>{label}</span>
-              </a>
-            ))}
             {/* Prerendering doesn't know the address, so the mark for "here" comes after. */}
-            <Suspense fallback={<SidebarLinks />}>
+            <Suspense fallback={<NavigationLinks />}>
               <CurrentLinks />
             </Suspense>
           </nav>

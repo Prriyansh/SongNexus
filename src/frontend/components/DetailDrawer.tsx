@@ -16,7 +16,7 @@ import { useTaste } from './AboutMe';
 import { AlbumCover, ArtistAvatar } from './Artwork';
 import { LoadError } from './LoadError';
 import { MiniArtist } from './MiniArtist';
-import { Modal } from './Modal';
+import { Modal } from '@/shared/Modal';
 
 type Props = {
   selected: Selection;

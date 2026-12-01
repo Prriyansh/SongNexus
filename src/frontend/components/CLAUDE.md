@@ -35,7 +35,7 @@ React components for Helen's screens. Markup and class names follow her design; 
   alike (clicking one opens a comparison). One panel explains when the data is missing.
 - `PlaylistUpload.tsx` — reads a local file, then matches rows one by one (first 50) through
   the search route, with progress and abort on close.
-- `Modal.tsx` — portal dialog/drawer: focus trap, Escape, scroll lock, `#root` inert.
+- `src/shared/Modal.tsx` — the dialog and drawer component handles focus, Escape and scroll lock.
 - `Artwork.tsx` — `AlbumCover` (Cover Art Archive art with a disc fallback); `ArtistAvatar` (the
   artist's first studio album cover, as in the earlier prototype, falling back to initials;
   MusicBrainz has no artist photos); `ArtistPicture` (an `ArtistAvatar` that looks up the

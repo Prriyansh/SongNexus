@@ -1,10 +1,10 @@
-import { BookOpen, Gamepad2, Library, MapPin, MessageCircleQuestion, Route, Search, Spline, UserRound, Waypoints } from "lucide-react";
+import { BookOpen, Gamepad2, Library, MapPin, MessageCircleQuestion, Search, Spline, UserRound, Waypoints } from "lucide-react";
+import { FRIEND_PATHS_HREF } from "../lib/links";
 
 /** Discover's entries in the sidebar, after the app's own four. */
 export const DISCOVER_LINKS = [
   { href: "/discover", label: "Discover", Icon: Search },
   { href: "/discover/library", label: "Library", Icon: Library },
-  { href: "/discover/friends", label: "Friend paths", Icon: Route },
   { href: "/discover/you", label: "You", Icon: UserRound },
 ] as const;
 
@@ -47,7 +47,7 @@ export const DISCOVER_FEATURES = [
   },
 ] as const;
 
-const DISCOVER_PAGES = [...DISCOVER_LINKS, ...DISCOVER_FEATURES];
+const DISCOVER_PAGES = [...DISCOVER_LINKS, ...DISCOVER_FEATURES, { href: FRIEND_PATHS_HREF, label: "Friend paths" }];
 
 /** The page name in the top bar. Entity pages belong to Discover. */
 export function currentLink(pathname: string | null) {

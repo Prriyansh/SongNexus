@@ -121,6 +121,14 @@ describe("the frame", () => {
     await render(<DiscoverShell>x</DiscoverShell>);
     expect(find(".topbar-left strong").textContent).toBe("Discover");
   });
+
+  it("marks Friends as the parent of a Friend paths result", async () => {
+    pathname = "/discover/friends";
+    await render(shell);
+    const active = find("[aria-current=location]");
+    expect(active.getAttribute("href")).toBe("/friends");
+    expect(find(".topbar-left strong").textContent).toBe("Friend paths");
+  });
 });
 
 describe("a failed page", () => {

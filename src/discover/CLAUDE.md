@@ -1,10 +1,10 @@
 # src/discover/
 
 Discover: the people behind the music and how they connect. It is its own area at `/discover`, with
-the app's sidebar. It imports nothing from `src/frontend` or `src/lib`. The one link the other way is
-`components/SidebarLinks.tsx`, which `src/frontend/components/AppFrame.tsx` puts at the end of the sidebar;
-`components/DiscoverShell.tsx` draws the same sidebar around Discover's pages (a test compares them),
-and a top bar whose Tour button starts the app-wide walkthrough by sending the same event as the app's.
+the app's sidebar. It imports nothing from `src/frontend` or `src/lib`. The app uses `components/SidebarLinks.tsx`
+in its sidebar and `components/FriendPathsShare.tsx` for the Friend paths button on Friends. Both sides use
+the dialog in `src/shared/Modal.tsx`. `components/DiscoverShell.tsx` draws the same sidebar around Discover's
+pages and a top bar whose Tour button starts the app-wide walkthrough.
 
 ## Pages (in `src/app/discover/`)
 
@@ -18,7 +18,7 @@ and a top bar whose Tour button starts the app-wide walkthrough by sending the s
 | `/discover/games` | Today's three games, your streak and totals, and the archive |
 | `/discover/games/[game]` | `connect`, `credits` or `link` for a day (`day`, `2026-11-28`; today without it) |
 | `/discover/library` | Your music apps (`app`, `spotify` or another app's ID): Spotify, YouTube Music, Apple Music, Last.fm, ListenBrainz, Deezer and playlist files; your sources, everything together, and Your Nexus |
-| `/discover/friends` | Friend paths: your artists as a link; opened with a friend's (`with`, `name`), the paths between |
+| `/discover/friends` | Friend paths results from a link (`with`, `name`). The sharing dialog opens from Friends and from the results page. |
 | `/discover/around` | Around You: campus and country charts from members who share (`c`, `campus:wisc.edu` or `country:SE`) |
 | `/discover/you` | Your account (sign in with Google), Top 5, hidden artists, and your data |
 | `/discover/artist/[id]`, `/song/[id]`, `/label/[id]` | By MusicBrainz ID, so links work across the app |

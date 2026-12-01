@@ -1,6 +1,6 @@
 // Friends in a real browser: two playlists on one map, joined by a short code, an invitation link, or
 // a long link where codes aren't set up, and links with a note.
-import { VAMPIRE, kept, stubApp } from "./app-data.mjs";
+import { TAYLOR, VAMPIRE, kept, stubApp } from "./app-data.mjs";
 import { expect, test } from "./page.mjs";
 
 const paste = (page) => page.getByLabel("Paste a playlist");
@@ -10,6 +10,31 @@ const use = async (page, songs = "vampire - Olivia Rodrigo") => {
 };
 
 test.describe("Friends", () => {
+  test("opens Friend paths in a dialog and lets you cancel or copy your link", async ({ page, context }) => {
+    await stubApp(page, { profile: { artists: [{ id: TAYLOR, name: "Taylor Swift" }] } });
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto("/friends");
+    const trigger = page.getByRole("button", { name: "Friend paths", exact: true });
+    const dialog = page.getByRole("dialog", { name: "Send your artists to a friend" });
+    const name = dialog.getByPlaceholder("Your name (optional)");
+    await expect(page.locator('.sidebar a[href="/discover/friends"]')).toHaveCount(0);
+    await expect(dialog).toHaveCount(0);
+    await trigger.click();
+    await name.fill("Draft");
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+    await expect(page).toHaveURL("/friends");
+    await trigger.click();
+    await expect(name).toHaveValue("");
+    await name.fill("Alex");
+    await dialog.getByRole("button", { name: "Copy your link" }).click();
+    await expect(dialog.getByText("Copied", { exact: true })).toBeVisible();
+    const link = await page.evaluate(() => navigator.clipboard.readText());
+    await page.goto(link);
+    await expect(page.getByRole("heading", { name: "Alex’s artists" })).toBeVisible();
+  });
+
   test("gives a short code and opens the map once a friend joins with it", async ({ page }) => {
     const { world } = await stubApp(page);
     await page.goto("/friends");

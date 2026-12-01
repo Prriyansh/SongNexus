@@ -4,7 +4,7 @@ import type { Song } from '@/lib/types';
 import { searchSongs } from '../api';
 import { MAX_MATCH_ROWS, matchQuery, parsePlaylist, pickMatch } from '../playlist';
 import type { PlaylistRow } from '../playlist';
-import { Modal } from './Modal';
+import { Modal } from '@/shared/Modal';
 import { errorText } from '../model';
 
 type Match = { row: PlaylistRow; song?: Song; status: 'waiting' | 'matched' | 'missing' | 'failed' };
