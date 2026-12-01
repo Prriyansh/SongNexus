@@ -1,8 +1,8 @@
-import { Spline, Waypoints } from "lucide-react";
 import Link from "next/link";
 import EntitySearch from "@/discover/components/EntitySearch";
 import ForYouShelf from "@/discover/components/ForYouShelf";
 import RecentShelf from "@/discover/components/RecentShelf";
+import { DISCOVER_FEATURES } from "@/discover/components/SidebarLinks";
 import TodayCard from "@/discover/components/TodayCard";
 import { AppLink, ArtistCard, Avatar, Chips, plural, Section } from "@/discover/components/parts";
 import { biggestGenres, biggestLabels, popularArtists, surprisePairs } from "@/discover/lib/browse";
@@ -51,22 +51,6 @@ export default function DiscoverHome() {
         <ForYouShelf />
       </Section>
       <RecentShelf title="Where you left off" />
-      <div className="dx-cards">
-        <Link className="dx-card" href="/discover/six-degrees">
-          <Spline size={26} aria-hidden="true" />
-          <span>
-            <strong>Six Degrees</strong>
-            <small>Pick two artists and see the chain of people between them.</small>
-          </span>
-        </Link>
-        <Link className="dx-card" href="/discover/connections">
-          <Waypoints size={26} aria-hidden="true" />
-          <span>
-            <strong>Collaborators</strong>
-            <small>Start from one artist and open the web of who they worked with.</small>
-          </span>
-        </Link>
-      </div>
       <Section
         title="Closer than you’d think"
         note="Artists from different worlds, and how few people are between them."
@@ -107,6 +91,19 @@ export default function DiscoverHome() {
       </Section>
       <Section title="Labels" note="The labels with the most albums in this catalog.">
         <Chips label="Labels" items={biggestLabels(c, LABELS)} />
+      </Section>
+      <Section title="More to discover">
+        <div className="dx-cards">
+          {DISCOVER_FEATURES.map(({ href, label, Icon, description }) => (
+            <Link key={href} className="dx-card" href={href}>
+              <Icon size={26} aria-hidden="true" />
+              <span>
+                <strong>{label}</strong>
+                <small>{description}</small>
+              </span>
+            </Link>
+          ))}
+        </div>
       </Section>
     </>
   );

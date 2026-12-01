@@ -266,11 +266,33 @@ test.describe("the deployment", () => {
     }
   });
 
-  test("the sidebar leads to every Discover page", async ({ page, isMobile }) => {
-    test.skip(isMobile, "the phone's sidebar is behind a menu");
+  test("finds the six feature links at the bottom of Discover", async ({ page, isMobile }) => {
     await page.goto("/discover");
+    if (isMobile) await page.getByRole("button", { name: "Open navigation" }).click();
     const nav = page.getByRole("navigation", { name: "Main navigation" });
-    for (const label of ["Stories", "Ask", "Games", "Library", "Friend paths", "Around You", "You"])
+    for (const label of ["Compare", "Discover", "Library", "Friend paths", "You"])
       await expect(nav.getByRole("link", { name: label, exact: true })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Compare", exact: true })).toHaveAttribute("href", "/compare/artists");
+
+    const features = page.getByRole("region", { name: "More to discover" });
+    await expect(page.locator("#discover-main > section").last()).toHaveAttribute("aria-label", "More to discover");
+    await expect(features.getByRole("link")).toHaveCount(6);
+    for (const [label, href] of [
+      ["Six Degrees", "/discover/six-degrees"],
+      ["Collaborators", "/discover/connections"],
+      ["Stories", "/discover/stories"],
+      ["Ask", "/discover/ask"],
+      ["Games", "/discover/games"],
+      ["Around You", "/discover/around"],
+    ]) {
+      await expect(nav.getByRole("link", { name: label, exact: true })).toHaveCount(0);
+      await expect(features.getByRole("link", { name: new RegExp(`^${label}`) })).toHaveAttribute("href", href);
+    }
+
+    if (isMobile) await page.getByRole("button", { name: "Close navigation" }).click();
+    await features.getByRole("link", { name: /^Around You/ }).click();
+    await expect(page).toHaveURL("/discover/around");
+    await expect(page.locator(".topbar-left strong")).toHaveText("Around You");
+    await expect(page.locator('.sidebar [aria-current="page"]')).toHaveAttribute("aria-label", "Discover");
   });
 });

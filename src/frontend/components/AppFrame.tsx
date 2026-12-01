@@ -1,6 +1,6 @@
 // Helen's frame around every page: the sidebar, the top bar and the footer.
 import type { ReactNode } from 'react';
-import { ChevronRight, CircleHelp, CircleUserRound, Compass, Menu, Music2, Network, Share2, Users } from 'lucide-react';
+import { ChevronRight, CircleHelp, CircleUserRound, GitCompareArrows, Menu, Music2, Network, Share2, Users } from 'lucide-react';
 import { SidebarLinks } from '@/discover/components/SidebarLinks';
 import type { Route } from '../routing';
 import { TOUR_EVENT } from '../tour';
@@ -12,7 +12,7 @@ export const PAGES: { page: Page; name: string; icon: ReactNode }[] = [
   { page: 'about', name: 'About Me', icon: <CircleUserRound size={22} /> },
   { page: 'connections', name: 'Connection Web', icon: <Network size={22} /> },
   { page: 'friends', name: 'Friends', icon: <Users size={22} /> },
-  { page: 'explore', name: 'Explore', icon: <Compass size={22} /> },
+  { page: 'explore', name: 'Compare', icon: <GitCompareArrows size={22} /> },
 ];
 
 export const pageName = (page: Page) => PAGES.find((p) => p.page === page)!.name;

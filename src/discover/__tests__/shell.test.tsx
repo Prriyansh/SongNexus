@@ -112,10 +112,10 @@ describe("the frame", () => {
     expect(working()).toBe(false);
   });
 
-  it("marks where you are", async () => {
+  it("keeps Discover active on its feature pages and names the feature in the top bar", async () => {
     pathname = "/discover/connections";
     await render(shell);
-    expect(find("[aria-current=page]").getAttribute("aria-label")).toBe("Collaborators");
+    expect(find("[aria-current=page]").getAttribute("aria-label")).toBe("Discover");
     expect(find(".topbar-left strong").textContent).toBe("Collaborators");
     pathname = "/somewhere";
     await render(<DiscoverShell>x</DiscoverShell>);

@@ -24,9 +24,15 @@ const shown = () => dialog()?.querySelector('h2')?.textContent;
 /** A stand-in page with every part Discover's steps light up, at made-up places on the screen. */
 function discoverPage() {
   app()!.innerHTML = `
-    <aside class="sidebar">${['Six Degrees', 'Ask', 'Games', 'Library', 'Around You', 'You'].map((n) => `<a aria-label="${n}" href="#">${n}</a>`).join('')}</aside>
+    <aside class="sidebar">${['Library', 'You'].map((n) => `<a aria-label="${n}" href="#">${n}</a>`).join('')}</aside>
     <div class="dx-hero"><form class="dx-search"><input aria-label="Search"></form></div>
     <a class="dx-today" href="#">Today</a>
+    <div class="dx-cards">
+      <a class="dx-card" href="/discover/six-degrees">Six Degrees</a>
+      <a class="dx-card" href="/discover/ask">Ask</a>
+      <a class="dx-card" href="/discover/games">Games</a>
+      <a class="dx-card" href="/discover/around">Around You</a>
+    </div>
     <button class="tour-button">Tour</button>`;
   for (const [i, el] of [...app()!.querySelectorAll('a, form, button')].entries()) at(el, { top: 40 + i * 50, left: 300, width: 200, height: 40 });
 }
@@ -118,17 +124,18 @@ describe('a step', () => {
     await open('/discover', stepAt('Discover'));
     await wait();
     const search = app()!.querySelector('.dx-search')!;
+    const searchBox = search.getBoundingClientRect();
     expect(search.scrollIntoView).not.toHaveBeenCalled();
-    expect(spot()!.style.top).toBe(`${40 + 6 * 50 - 8}px`);
+    expect(spot()!.style.top).toBe(`${searchBox.top - 8}px`);
     expect(spot()!.style.width).toBe('216px');
     expect(document.querySelector('.tour-blocker')!.classList.contains('dim')).toBe(false);
     expect(dialog()!.dataset.side).toBe('below');
-    expect(dialog()!.style.top).toBe(`${40 + 6 * 50 + 40 + 8 + 14}px`);
+    expect(dialog()!.style.top).toBe(`${searchBox.bottom + 8 + 14}px`);
     // Measured again a moment later, nothing has moved, so nothing is redrawn.
     const before = spot();
     await wait(250);
     expect(spot()).toBe(before);
-    expect(spot()!.style.top).toBe(`${40 + 6 * 50 - 8}px`);
+    expect(spot()!.style.top).toBe(`${searchBox.top - 8}px`);
     await press('ArrowRight');
     await wait();
     // At once, so it is lit where it lands.
@@ -137,21 +144,19 @@ describe('a step', () => {
 
   it('lights the menu instead on a phone, where the sidebar is tucked away, and says so', async () => {
     discoverPage();
-    at(app()!.querySelector('[aria-label="Games"]')!, { top: 100, left: -260, width: 230, height: 40 });
+    at(app()!.querySelector('[aria-label="Library"]')!, { top: 100, left: -260, width: 230, height: 40 });
     const menu = document.createElement('button');
     menu.className = 'mobile-menu';
     at(menu, { top: 20, left: 16, width: 40, height: 40 });
     app()!.append(menu);
-    await open('/discover', stepAt('Games'));
+    await open('/discover', stepAt('Library'));
     await wait();
     expect(spot()!.style.left).toBe('8px');
     expect(dialog()!.querySelector('.tour-where')!.textContent).toBe('Open the menu to find it.');
     // A step without that way round says nothing of the menu.
     await press('ArrowLeft');
-    await press('ArrowLeft');
-    await press('ArrowLeft');
     await wait();
-    expect(shown()).toBe('Today’s story');
+    expect(shown()).toBe('Games');
     expect(dialog()!.querySelector('.tour-where')).toBeNull();
   });
 
@@ -191,9 +196,8 @@ describe('a step', () => {
     await wait(TARGET_WAIT_MS);
     expect(dialog()!.dataset.side).toBe('center');
     expect(spot()).toBeNull();
-    // On a phone the sidebar is off the screen until opened.
     discoverPage();
-    at(app()!.querySelector('[aria-label="Ask"]')!, { top: 100, left: -260, width: 230, height: 40 });
+    at(app()!.querySelector('.dx-card[href="/discover/ask"]')!, { top: 2000, left: 300, width: 230, height: 40 });
     await press('ArrowRight');
     await press('ArrowRight');
     await wait();
@@ -227,8 +231,8 @@ describe('moving between pages', () => {
   it('goes to the app’s pages without a reload, and to Discover with one, carrying on there', async () => {
     const heard = vi.fn();
     window.addEventListener('popstate', heard);
-    const explore = stepAt('Explore');
-    await open('/about', explore - 1);
+    const compare = stepAt('Compare');
+    await open('/about', compare - 1);
     await press('ArrowRight');
     await wait();
     expect(window.location.pathname).toBe('/compare/artists');

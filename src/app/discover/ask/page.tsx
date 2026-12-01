@@ -216,7 +216,7 @@ function AnswerView({ answer }: { answer: Answer }) {
           <div className="dx-story-actions">
             <Onward href={answer.pathHref}>The path between them</Onward>
             <AppLink className="dx-button dx-quiet" href={answer.exploreHref}>
-              Compare them in Explore <ArrowRight size={16} aria-hidden="true" />
+              Compare the artists <ArrowRight size={16} aria-hidden="true" />
             </AppLink>
           </div>
         </Reply>
@@ -235,7 +235,7 @@ function AnswerView({ answer }: { answer: Answer }) {
             <Hint>No one is credited on both in this catalog.</Hint>
           )}
           <AppLink className="dx-button dx-quiet" href={answer.exploreHref}>
-            Compare their sound and lyrics in Explore <ArrowRight size={16} aria-hidden="true" />
+            Compare their sound and lyrics <ArrowRight size={16} aria-hidden="true" />
           </AppLink>
         </Reply>
       );

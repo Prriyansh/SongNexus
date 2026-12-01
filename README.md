@@ -35,17 +35,18 @@ settings) add more; each page says which sources were checked or what isn't set 
 | `YOUTUBE_CONNECT=1` (with `GOOGLE_CLIENT_ID`, and the YouTube Data API switched on for that Google project) | "Connect YouTube" in Library: the music you liked on YouTube | YouTube Music listening comes in by importing a Google Takeout |
 | `GOOGLE_CLIENT_ID` and `SESSION_SECRET` (32+ random characters) | Sign in with Google on Discover's You page, keeping games, Top 5, hidden artists and services the same in every browser, and joining Around You | Everything is kept in the browser |
 
-The sidebar contains **About Me**, **Connection Web**, **Friends** and **Explore**, then Discover's
-pages: **Discover** (home, For you), **Six Degrees**, **Collaborators**, **Stories**, **Ask**,
-**Games**, **Library**, **Friend paths**, **Around You** and **You** (see `src/discover/CLAUDE.md`). Library brings in
+The sidebar contains **About Me**, **Connection Web**, **Friends**, **Compare**, **Discover**,
+**Library**, **Friend paths** and **You**. The **More to discover** section at the bottom of Discover
+links to **Six Degrees**, **Collaborators**, **Stories**, **Ask**, **Games** and **Around You**
+(see `src/discover/CLAUDE.md`). Library brings in
 your music apps: Spotify, YouTube Music and Apple Music by their data files (zips included, read in the browser),
 Last.fm, ListenBrainz and Deezer by username, and any playlist file, then shows them together. Connection Web
 starts from an artist, a song or your playlist, and maps what's similar: closer means more similar,
 calculated from listening data, and selecting anything says why it's there. Friends puts two playlists on
 one map, joined with a 6-character code, with colors for yours, theirs, what you share and what each of
-you should try. Explore compares two artists or songs in depth, including credits. Explore keeps its **2 Songs** and **2 Artists**
-tabs, with sound and lyrics analysis included in **2 Songs**. The standalone comparison page
-remains available at <http://localhost:5050>, with sidebar links back to About Me and Explore.
+you should try. Compare has **2 Artists** and **2 Songs** tabs for comparing credits, with sound and
+lyrics analysis in **2 Songs**. The standalone comparison page at <http://localhost:5050> links
+back to About Me and Compare.
 Set `NEXUS_URL` for Flask if the main app uses a different address.
 
 | URL | What it shows |
@@ -53,8 +54,8 @@ Set `NEXUS_URL` for Flask if the main app uses a different address.
 | `/` or `/about` | About Me: your favourite artists, genres, albums and songs |
 | `/connections` | Connection Web: similar artists and songs from an artist, a song or your playlist |
 | `/friends` | Friends: compare playlists with a friend using a short code (`/friends?code=ABC234`) |
-| `/compare/artists` | Explore: compare two artists (defaults to Olivia Rodrigo and Taylor Swift) |
-| `/compare/songs` | Explore: compare two songs |
+| `/compare/artists` | Compare two artists (defaults to Olivia Rodrigo and Taylor Swift) |
+| `/compare/songs` | Compare two songs |
 | `/prototype` | The earlier HTML prototype |
 
 ## Share it (deploy to Vercel)
@@ -124,7 +125,7 @@ CI runs all four on every push to `main` and on pull requests, plus the `song_co
 
 ## Sound & lyrics in song comparisons (song_compare)
 
-Comparing two songs in Explore is mainly Ishita's sound and lyrics analysis: how alike the songs
+Comparing two songs in Compare is mainly Ishita's sound and lyrics analysis: how alike the songs
 are and why, their sound profile, structure (tempo, key, sections), lyrics (mood, themes) and
 songs that sound alike. Song pickers search its library of ~76k songs, so picks have the full
 analysis. MusicBrainz release details and credits follow. The analysis comes from a separate

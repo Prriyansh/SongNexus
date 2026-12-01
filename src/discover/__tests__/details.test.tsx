@@ -320,10 +320,10 @@ describe("what is drawn", () => {
     expect(links.every((link) => link.prefetch === false)).toBe(true);
   });
 
-  it("only the page you are on has the mark beside it", async () => {
+  it("marks Discover as the sidebar entry for Collaborators", async () => {
     await render(<SidebarLinks pathname="/discover/connections" />);
     expect(all(".nav-track")).toHaveLength(1);
-    expect(find(".nav-track").closest("a")!.getAttribute("href")).toBe("/discover/connections");
+    expect(find(".nav-track").closest("a")!.getAttribute("href")).toBe("/discover");
   });
 
   it("the share button’s picture says what it will do, and that it did", async () => {

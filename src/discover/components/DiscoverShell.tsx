@@ -4,7 +4,7 @@ import {
   ChevronRight,
   CircleHelp,
   CircleUserRound,
-  Compass,
+  GitCompareArrows,
   Menu,
   Music2,
   Network,
@@ -28,7 +28,7 @@ const APP_LINKS = [
   { href: "/about", label: "About Me", Icon: CircleUserRound },
   { href: "/connections", label: "Connection Web", Icon: Network },
   { href: "/friends", label: "Friends", Icon: Users },
-  { href: "/compare/artists", label: "Explore", Icon: Compass },
+  { href: "/compare/artists", label: "Compare", Icon: GitCompareArrows },
 ];
 
 const CurrentLinks = () => <SidebarLinks pathname={usePathname()} />;
