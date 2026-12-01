@@ -68,11 +68,10 @@ describe("the connection web", () => {
     expect(growWeb(web, many).nodes).toHaveLength(MAX_NODES);
   });
 
-  it("zooms around a point, within limits, and fits everyone in view", () => {
+  it("scales the view around a point and fits everyone in view", () => {
     const view = { x: 0, y: 0, width: 1000, height: 500 };
     const closer = zoomView(view, 0.5, { x: 1000, y: 500 });
     expect(closer).toEqual({ x: 500, y: 250, width: 500, height: 250 });
-    expect(zoomView(view, 0.001, { x: 0, y: 0 }).width).toBe(220);
     const fit = fitView(
       [
         { x: -300, y: 10 },

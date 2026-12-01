@@ -35,7 +35,7 @@ function remember(web: Web, categories: readonly Category[]) {
 
 /** One artist's collaborators. The parent keys it by artist and filters, so a new start is fresh. */
 export default function ConnectionExplorer({ start, opened, categories }: Props) {
-  const { web, points, view, canUndo, grow, undo, fit, setView } = useWeb(start, opened);
+  const { web, points, view, fitted, canUndo, grow, undo, fit, setView, zoomBy } = useWeb(start, opened);
   const [choice, setChoice] = useState(start.center);
   const [opening, setOpening] = useState<string | null>(null);
   const [problem, setProblem] = useState("");
@@ -94,6 +94,7 @@ export default function ConnectionExplorer({ start, opened, categories }: Props)
         web={web}
         points={points}
         view={view}
+        fitted={fitted}
         selected={selected}
         opening={opening}
         canUndo={canUndo}
@@ -103,6 +104,7 @@ export default function ConnectionExplorer({ start, opened, categories }: Props)
         onUndo={() => remember(undo()!, categories)}
         onFit={fit}
         onView={setView}
+        onZoom={zoomBy}
       />
       <section className="dx-panel dx-side" aria-label="Selected artist">
         <div className="dx-picked">

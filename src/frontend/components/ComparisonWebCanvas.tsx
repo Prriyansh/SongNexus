@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { Expand, Minus, Plus, X } from 'lucide-react';
+import { WEB_ZOOM_MS, WEB_ZOOM_STEP, webWheelUnit, webWheelZoom } from '@/shared/web-zoom';
 import type { DiscoveryFocus, WebGraph } from '../connection-web';
 import { positionWebInViewport } from '../connection-web';
 import { graphEdgeKey } from '../graph-layout';
@@ -48,7 +49,7 @@ export function ComparisonWebCanvas({ graph: incomingGraph, onSelect, onLevelCha
     const started = performance.now();
     const tick = (now: number) => {
       if (motion.current !== animation) return;
-      const progress = Math.min(1, Math.max(0, (now - started) / 180));
+      const progress = Math.min(1, Math.max(0, (now - started) / WEB_ZOOM_MS));
       const next = interpolateWebZoom(start, target.zoom, focal, progress);
       camera.current = next; setView(next);
       if (progress < 1) frame.current = requestAnimationFrame(tick);
@@ -85,7 +86,7 @@ export function ComparisonWebCanvas({ graph: incomingGraph, onSelect, onLevelCha
       if ((event.target as Element).closest('.web-edge-card')) return;
       event.preventDefault();
       const bounds = element.getBoundingClientRect();
-      const multiplier = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? bounds.height || 500 : 1;
+      const multiplier = webWheelUnit(event.deltaMode, bounds.height);
       const current = camera.current;
       if (event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
         const next = { ...current, x: current.x - (event.deltaX || event.deltaY) * multiplier };
@@ -99,7 +100,7 @@ export function ComparisonWebCanvas({ graph: incomingGraph, onSelect, onLevelCha
       const focus = focusArtistAt(pointLookup.current, focal, current);
       const direction = event.deltaY < 0 ? 1 : -1;
       const baseZoom = motion.current?.direction === direction ? motion.current.target : current.zoom;
-      const next = zoomCamera(baseZoom * Math.exp(-event.deltaY * multiplier * (event.ctrlKey ? .006 : .0015)), focal);
+      const next = zoomCamera(baseZoom * webWheelZoom(event.deltaY * multiplier, event.ctrlKey), focal);
       if (drag.current) drag.current.camera = { x: drag.current.camera.x + next.x - current.x, y: drag.current.camera.y + next.y - current.y, zoom: next.zoom };
       if (scopeTimer.current) clearTimeout(scopeTimer.current);
       // Update discovery after a wheel gesture settles, without restarting the camera.
@@ -116,7 +117,7 @@ export function ComparisonWebCanvas({ graph: incomingGraph, onSelect, onLevelCha
     if (scopeTimer.current) clearTimeout(scopeTimer.current);
     const current = camera.current;
     const baseZoom = motion.current?.direction === Math.sign(direction) ? motion.current.target : current.zoom;
-    const next = zoomCamera(baseZoom * (direction > 0 ? 1.35 : 1 / 1.35), { x: size.width / 2, y: size.height / 2 });
+    const next = zoomCamera(baseZoom * (direction > 0 ? WEB_ZOOM_STEP : 1 / WEB_ZOOM_STEP), { x: size.width / 2, y: size.height / 2 });
     onLevelChange(scopeForZoom(next.zoom));
     const focus = focusArtistAt(pointLookup.current, { x: size.width / 2, y: size.height / 2 }, current);
     setFocus(focus);

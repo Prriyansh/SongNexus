@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { ArrowUpRight, Expand, Minus, Plus, X } from 'lucide-react';
+import { WEB_ZOOM_MS, WEB_ZOOM_STEP, webWheelUnit, webWheelZoom } from '@/shared/web-zoom';
 import { closenessLabel, nodeOpacity } from '../similar-web';
 import type { WebEdge, WebNode } from '../similar-web';
 import { buildWebDetailIndex, focusAt, webDetailOpacity } from '../similar-detail';
@@ -72,7 +73,7 @@ export function ConnectionWebCanvas({ nodes: placeNodes, edges, near: nearOf, ac
     const started = performance.now();
     const tick = (now: number) => {
       if (motion.current !== animation) return;
-      const progress = Math.min(1, Math.max(0, (now - started) / 180));
+      const progress = Math.min(1, Math.max(0, (now - started) / WEB_ZOOM_MS));
       const next = interpolateWebZoom(start, target.zoom, focal, progress);
       camera.current = next; setView(next);
       if (progress < 1) frame.current = requestAnimationFrame(tick);
@@ -109,7 +110,7 @@ export function ConnectionWebCanvas({ nodes: placeNodes, edges, near: nearOf, ac
       if ((event.target as Element).closest('.web-info-card')) return;
       event.preventDefault();
       const bounds = element.getBoundingClientRect();
-      const multiplier = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? bounds.height || 500 : 1;
+      const multiplier = webWheelUnit(event.deltaMode, bounds.height);
       const current = camera.current;
       if (event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
         const next = { ...current, x: current.x - (event.deltaX || event.deltaY) * multiplier };
@@ -124,7 +125,7 @@ export function ConnectionWebCanvas({ nodes: placeNodes, edges, near: nearOf, ac
       const baseZoom = motion.current?.direction === direction ? motion.current.target : current.zoom;
       // The artist under the pointer, measured before the camera moves.
       const nextFocus = focusAt(shownNodes.current, focal, current);
-      const next = zoomCamera(baseZoom * Math.exp(-event.deltaY * multiplier * (event.ctrlKey ? .006 : .0015)), focal);
+      const next = zoomCamera(baseZoom * webWheelZoom(event.deltaY * multiplier, event.ctrlKey), focal);
       if (drag.current) drag.current.camera = { x: drag.current.camera.x + next.x - current.x, y: drag.current.camera.y + next.y - current.y, zoom: next.zoom };
       setFocus(nextFocus);
       // Explore once the wheel gesture settles, without restarting the camera.
@@ -141,7 +142,7 @@ export function ConnectionWebCanvas({ nodes: placeNodes, edges, near: nearOf, ac
     const middle = { x: size.width / 2, y: size.height / 2 };
     const nextFocus = focusAt(shownNodes.current, middle, camera.current);
     const baseZoom = motion.current?.direction === Math.sign(direction) ? motion.current.target : camera.current.zoom;
-    const next = zoomCamera(baseZoom * (direction > 0 ? 1.35 : 1 / 1.35), middle);
+    const next = zoomCamera(baseZoom * (direction > 0 ? WEB_ZOOM_STEP : 1 / WEB_ZOOM_STEP), middle);
     setFocus(nextFocus);
     if (direction > 0 && next.zoom >= EXPLORE_ZOOM && nextFocus.nodeId) onExplore?.(nextFocus.nodeId, next.zoom);
   };

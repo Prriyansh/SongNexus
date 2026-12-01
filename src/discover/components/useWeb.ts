@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { clampWebZoom, WEB_ZOOM_MS, webZoomAt } from "@/shared/web-zoom";
 import {
   ease,
   fitView,
@@ -8,8 +9,12 @@ import {
   layoutWeb,
   mixPoints,
   mixViews,
+  pointInView,
   startWeb,
+  viewZoom,
+  zoomView,
   type Point,
+  type Size,
   type View,
   type Web,
 } from "../lib/layout";
@@ -29,50 +34,73 @@ function firstScene(start: GraphData, opened: GraphData[]): Scene {
   return scene;
 }
 
-const prefersStill = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function animate(duration: number, draw: (progress: number) => void) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    draw(1);
+    return null;
+  }
+  const began = performance.now();
+  let frame = requestAnimationFrame(step);
+  draw(0);
+  function step(now: number) {
+    const progress = Math.max(0, Math.min(1, (now - began) / duration));
+    draw(progress);
+    if (progress < 1) frame = requestAnimationFrame(step);
+  }
+  return () => cancelAnimationFrame(frame);
+}
 
 /** A connection web that grows, can be undone, and moves smoothly from one layout to the next. */
 export function useWeb(start: GraphData, opened: GraphData[]) {
   const [history, setHistory] = useState<Scene[]>(() => [firstScene(start, opened)]);
   const scene = history[history.length - 1];
-  const [shown, setShown] = useState(() => ({
-    points: scene.points,
-    view: fitView(scene.points.values()),
-  }));
-  const frame = useRef(0);
+  const fitted = useMemo(() => fitView(scene.points.values()), [scene]);
+  const [points, setPoints] = useState(scene.points);
+  const [view, setShownView] = useState(fitted);
+  const currentPoints = useRef(points);
+  const currentView = useRef(view);
+  const layoutMotion = useRef<(() => void) | null>(null);
+  const viewMotion = useRef<(() => void) | null>(null);
+  const targetZoom = useRef<number | null>(null);
 
-  useEffect(() => () => cancelAnimationFrame(frame.current), []);
-
-  /** Glides from what is on screen to a scene that fits the view. */
-  const glide = useCallback((to: Scene, origin: Point) => {
-    cancelAnimationFrame(frame.current);
-    const target = { points: to.points, view: fitView(to.points.values()) };
-    if (prefersStill()) {
-      setShown(target);
-      return;
-    }
-    let began = 0;
-    let from: typeof target | null = null;
-    const step = (now: number) => {
-      began ||= now;
-      const t = Math.min(1, (now - began) / MOVE_MS);
-      setShown((current) => {
-        from ??= current;
-        if (t === 1) return target;
-        return {
-          points: mixPoints(from.points, target.points, ease(t), origin),
-          view: mixViews(from.view, target.view, ease(t)),
-        };
-      });
-      if (t < 1) frame.current = requestAnimationFrame(step);
-    };
-    // New artists have to be on screen from the first frame, so they begin where they come out.
-    setShown((current) => ({
-      points: mixPoints(current.points, target.points, 0, origin),
-      view: current.view,
-    }));
-    frame.current = requestAnimationFrame(step);
+  const showView = useCallback((next: View) => {
+    currentView.current = next;
+    setShownView(next);
   }, []);
+
+  const stopView = useCallback(() => {
+    viewMotion.current?.();
+    viewMotion.current = null;
+    targetZoom.current = null;
+  }, []);
+
+  useEffect(() => () => {
+    stopView();
+    layoutMotion.current?.();
+  }, [stopView]);
+
+  const animateView = useCallback((duration: number, sample: (t: number) => View, target?: number) => {
+    stopView();
+    targetZoom.current = target ?? null;
+    viewMotion.current = animate(duration, (t) => {
+      showView(sample(t));
+      if (t === 1) targetZoom.current = null;
+    });
+  }, [showView, stopView]);
+
+  /** Animate the layout separately so taking over the camera cannot strand artists mid-move. */
+  const glide = useCallback((to: Scene, origin: Point) => {
+    layoutMotion.current?.();
+    const before = currentPoints.current;
+    layoutMotion.current = animate(MOVE_MS, (t) => {
+      const next = t === 1 ? to.points : mixPoints(before, to.points, ease(t), origin);
+      currentPoints.current = next;
+      setPoints(next);
+    });
+    const start = currentView.current;
+    const target = fitView(to.points.values());
+    animateView(MOVE_MS, (t) => t === 1 ? target : mixViews(start, target, ease(t)));
+  }, [animateView]);
 
   const grow = useCallback(
     (data: GraphData) => {
@@ -94,20 +122,37 @@ export function useWeb(start: GraphData, opened: GraphData[]) {
   }, [history, glide]);
 
   const setView = useCallback((change: (view: View) => View) => {
-    cancelAnimationFrame(frame.current);
-    setShown((current) => ({ ...current, view: change(current.view) }));
-  }, []);
+    stopView();
+    showView(change(currentView.current));
+  }, [showView, stopView]);
 
-  const fit = useCallback(() => glide(scene, { x: 0, y: 0 }), [glide, scene]);
+  const zoomBy = useCallback((factor: number, focal: Point, size: Size) => {
+    const start = currentView.current;
+    const zoom = viewZoom(start, fitted, size);
+    const pending = targetZoom.current;
+    // Repeated input in the same direction accumulates, even between animation frames.
+    const base = pending !== null && (pending - zoom) * (factor - 1) > 0 ? pending : zoom;
+    const target = clampWebZoom(base * factor);
+    if (target === zoom) {
+      stopView();
+      return;
+    }
+    const around = pointInView(start, size, focal);
+    animateView(WEB_ZOOM_MS, (t) => zoomView(start, zoom / webZoomAt(zoom, target, t), around), target);
+  }, [animateView, fitted, stopView]);
+
+  const fit = useCallback(() => setView(() => fitted), [fitted, setView]);
 
   return {
     web: scene.web,
-    points: shown.points,
-    view: shown.view,
+    points,
+    view,
+    fitted,
     canUndo: history.length > 1,
     grow,
     undo,
     fit,
     setView,
+    zoomBy,
   };
 }
