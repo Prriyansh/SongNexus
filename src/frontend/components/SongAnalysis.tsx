@@ -4,9 +4,10 @@
 import type { ReactNode } from 'react';
 import { GitCompareArrows } from 'lucide-react';
 import type { RecordingDetails } from '@/lib/types';
-import type { AudioFeature, SimilarSong, SoundComparison, SoundResult } from '@/lib/sound';
+import type { AudioFeature, LyricFeatures, SimilarSong, SoundComparison, SoundResult } from '@/lib/sound';
 import { capitalize } from '../model';
 import { AlbumCover } from './Artwork';
+import { RadarChart } from './RadarChart';
 
 export type SoundState = { data?: SoundResult; loading: boolean; error?: Error; retry: () => void };
 
@@ -27,8 +28,9 @@ const FEATURES: { key: AudioFeature; label: string }[] = [
 
 const Title = ({ title, icon }: { title: string; icon?: ReactNode }) =>
   <div className="section-title"><h3>{title}</h3>{icon}</div>;
-const Bars = ({ a, b }: { a: number; b?: number }) =>
-  <div className="audio-bar"><span className="bar-a" style={{ width: `${a}%` }} />{b !== undefined && <span className="bar-b" style={{ width: `${b}%` }} />}</div>;
+// New change: one bar only, since the sound profile (the only pair of bars) is now a spider graph.
+const Bars = ({ a }: { a: number }) =>
+  <div className="audio-bar"><span className="bar-a" style={{ width: `${a}%` }} /></div>;
 const Row = ({ name, a, b }: { name: string; a: ReactNode; b: ReactNode }) =>
   <div className="comparison-row"><span>{name}</span><div className="comparison-cell"><p>{a}</p></div><div className="comparison-cell"><p>{b}</p></div></div>;
 
@@ -68,17 +70,35 @@ function MatchPanel({ c }: { c: SoundComparison }) {
   </section>;
 }
 
-/** Helen's sound-profile bars, one pair per audio feature. */
+// New change: the sound profile is a spider graph of the audio features instead of one pair of bars
+// per feature, with each song's numbers listed under it.
+/** The sound profile: a spider graph of the audio features, with both songs' values below it. */
 function SoundPanel({ c, titles }: { c: SoundComparison; titles: [string, string] }) {
   return <section className="panel audio-panel">
     <Title title="How they sound" />
     <div className="bar-key"><span><i className="key-a" />{titles[0]}</span><span><i className="key-b" />{titles[1]}</span></div>
-    {FEATURES.map(({ key, label }) => <div className="audio-row" key={key}>
-      <div className="audio-label"><span>{label}</span><strong>{pct(c.a.audio[key])} <em>/</em> {pct(c.b.audio[key])}</strong></div>
-      <Bars a={pct(c.a.audio[key])} b={pct(c.b.audio[key])} />
-    </div>)}
+    <RadarChart label={`Sound profile of ${titles[0]} and ${titles[1]}`} axes={FEATURES.map(({ key, label }) => ({ label, a: c.a.audio[key], b: c.b.audio[key] }))} />
+    <div className="radar-values">
+      {FEATURES.map(({ key, label }) => <div className="audio-label" key={key}><span>{label}</span><strong>{pct(c.a.audio[key])} <em>/</em> {pct(c.b.audio[key])}</strong></div>)}
+    </div>
     <p className="metadata-note">From Spotify’s audio analysis, 0–100.</p>
   </section>;
+}
+
+// New change: the six lyric emotions of both songs as a spider graph. The service counts emotion
+// words per 100 words, so the values are scaled to the higher song; nothing is drawn without any.
+const EMOTIONS = ['sadness', 'hope', 'love', 'anger', 'joy', 'fear'] as const;
+
+/** Both songs' lyric emotions as a spider graph, or nothing when neither has emotion words. */
+function EmotionRadar({ a, b, titles }: { a: LyricFeatures; b: LyricFeatures; titles: [string, string] }) {
+  const value = (lyrics: LyricFeatures, emotion: string) => lyrics.emotions[emotion] ?? 0;
+  const top = Math.max(...EMOTIONS.flatMap(emotion => [value(a, emotion), value(b, emotion)]));
+  if (top <= 0) return null;
+  return <>
+    <div className="bar-key"><span><i className="key-a" />{titles[0]}</span><span><i className="key-b" />{titles[1]}</span></div>
+    <RadarChart label={`Lyric emotions of ${titles[0]} and ${titles[1]}`} axes={EMOTIONS.map(emotion => ({ label: capitalize(emotion), a: value(a, emotion) / top, b: value(b, emotion) / top }))} />
+    <p className="metadata-note">Calculated: emotion words per 100 words of lyrics, scaled so the stronger song reaches the edge.</p>
+  </>;
 }
 
 /** Tempo, key, metre, length and the lyric structure, side by side. */
@@ -113,9 +133,11 @@ function LyricsPanel({ c, titles }: { c: SoundComparison; titles: [string, strin
   return <section className="panel audio-panel">
     <Title title="What they’re about" />
     <div className="lyric-sides">{side(c.a, titles[0])}{side(c.b, titles[1])}</div>
+    {c.a.lyrics && c.b.lyrics && <EmotionRadar a={c.a.lyrics} b={c.b.lyrics} titles={titles} />}
     {c.lyrics && ([['Meaning', c.lyrics.semantic], ['Shared words', c.lyrics.vocabulary], ['Themes', c.lyrics.themes], ['Sentiment', c.lyrics.sentiment]] as const).map(([label, value]) =>
       <div className="audio-row" key={label}><div className="audio-label"><span>{label}</span><strong>{pct(value)}%</strong></div><Bars a={pct(value)} /></div>)}
-    <p className="metadata-note">Computed from Genius lyrics; the lyrics themselves aren’t stored or shown.</p>
+    {/* New change: the note only names the source */}
+    <p className="metadata-note">Computed from Genius lyrics.</p>
   </section>;
 }
 

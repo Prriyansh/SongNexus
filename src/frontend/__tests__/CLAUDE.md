@@ -37,6 +37,8 @@ Vitest tests for the frontend. Run with `npm test` from the repository root.
 - `canvas-edges.test.tsx` — both map canvases with the input their own tests don't send: wheels in
   lines and pages, sideways scrolling, zooming mid-drag or mid-animation, second fingers, keys on
   a child, a hidden or resized map, and every kind of explanation card.
+- `radar-chart.test.tsx` — the song comparison's spider graphs: the chart on its own, the sound
+  profile drawn as one, and the lyric emotions graph (only when there are emotion words).
 - `search-components.test.tsx` — the pickers and first-visit setup with the API mocked and time
   controlled: failed searches, the song library down, late answers.
 - `client-app.test.tsx` — `ClientApp` shows a placeholder, then loads `App` in the browser.

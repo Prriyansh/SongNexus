@@ -1,0 +1,3 @@
+# New change: coverage results from `python -m pytest --cov`, so they never show up as changes
+.coverage
+htmlcov/
