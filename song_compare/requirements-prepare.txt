@@ -4,3 +4,8 @@ scikit-learn>=1.9,<2
 vaderSentiment>=3.3.2,<4
 # Only for `prepare_data.py --hf` (streams the Genius lyrics from Hugging Face):
 #   pip install datasets
+# New change: faster fuzzy matching in prepare_data.py (difflib is used without it)
+rapidfuzz>=3
+# New change: sentence embeddings for the meaning score are optional (they download a model and need
+# PyTorch, so the tests and CI leave them out). To use them:
+#   pip install sentence-transformers

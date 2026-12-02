@@ -13,7 +13,9 @@ def test_serving_does_not_import_data_prep_packages():
         "import sys; sys.path[:0] = ['backend', '.']\n"
         "from app import create_app\n"
         "create_app('tests')\n"  # no data there: the app starts without loading a catalog
-        "heavy = [m for m in ('sklearn', 'vaderSentiment', 'datasets') if m in sys.modules]\n"
+        # New change: the fuzzy matching and embedding packages are data prep only too
+        "heavy = [m for m in ('sklearn', 'vaderSentiment', 'datasets', 'rapidfuzz', 'sentence_transformers', 'torch')"
+        " if m in sys.modules]\n"
         "print(','.join(heavy))\n"
     )
     out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True, check=True)
@@ -23,6 +25,7 @@ def test_serving_does_not_import_data_prep_packages():
 def test_runtime_requirements_leave_out_data_prep_packages():
     runtime = (ROOT / "requirements.txt").read_text().lower()
     assert "scikit-learn" not in runtime and "vadersentiment" not in runtime and "pytest" not in runtime
+    assert "rapidfuzz" not in runtime and "sentence-transformers" not in runtime   # New change
     assert "-r requirements.txt" in (ROOT / "requirements-prepare.txt").read_text()
     assert "-r requirements-prepare.txt" in (ROOT / "requirements-dev.txt").read_text()
 

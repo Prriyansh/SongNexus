@@ -89,8 +89,10 @@ def create_app(data_dir=None):
     @app.route("/api/stats")
     def stats():
         r = cat.report
+        # New change: also report how many lyric matches were fuzzy and which method scores meaning
         return jsonify(songs=len(cat.tracks), with_lyrics=int((cat.tracks.lyric_row >= 0).sum()),
-                       match_rate=r.get("match_rate"))
+                       match_rate=r.get("match_rate"), matched_fuzzy=r.get("matched_fuzzy", 0),
+                       semantic_method=cat.semantic_method)
 
     @app.route("/api/search")
     def search():
