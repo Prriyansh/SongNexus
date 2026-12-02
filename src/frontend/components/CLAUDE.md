@@ -30,9 +30,11 @@ React components for Helen's screens. Markup and class names follow her design; 
   release, album, length, genres, rating, links, shared genres and mutual collaborators.
 - `ConnectionGraph.tsx` — interactive graph (select, hover, zoom, pan, "Show more"). The parent
   keys it by comparison, so a new pair gets a fresh view; zoom/pan reset when the graph changes.
+- `RadarChart.tsx` — a spider graph in plain SVG for two songs on several 0–1 measures (pink and
+  purple, like the comparison's bars); used by `SongAnalysis` for the sound profile and lyric emotions.
 - `SongAnalysis.tsx` — the main part of a two-song comparison: Ishita's sound and lyrics
   analysis from `/api/sound`. Sections 02–06: how alike (overall match, sound/lyric scores,
-  reasons, shared credits), sound profile bars, structure table, lyrics, and songs that sound
+  reasons, shared credits), sound profile spider graph, structure table, lyrics (with a lyric emotions spider graph), and songs that sound
   alike (clicking one opens a comparison). One panel explains when the data is missing.
 - `PlaylistUpload.tsx` — reads a local file, then matches rows one by one (first 50) through
   the search route, with progress and abort on close.
