@@ -1,7 +1,137 @@
 {
-  "spotify_unique_songs": 76537,
-  "matched_with_lyrics": 19352,
-  "match_rate": 0.2528,
+  "spotify_unique_songs": 79420,
+  "matched_with_lyrics": 21305,
+  "match_rate": 0.2683,
+  "matched_exact": 20819,
+  "matched_fuzzy": 498,
+  "semantic_method": "embeddings",
+  "fuzzy_examples": [
+    {
+      "spotify": "Guns and Ships | Leslie Odom Jr.;Daveed Diggs;Original Broadway Cast of Hamilton",
+      "genius": "Guns and Ships | Leslie Odom, Jr., Daveed Diggs, Christopher Jackson & Original Broadway Cast of \"Hamilton\"",
+      "kind": "fuzzy_artist"
+    },
+    {
+      "spotify": "Satisfied | Ren\u00e9e Elise Goldsberry;Original Broadway Cast of Hamilton",
+      "genius": "Satisfied | Original Broadway Cast of \"Hamilton\" & Rene Elise Goldsberry",
+      "kind": "fuzzy_artist"
+    },
+    {
+      "spotify": "The Schuyler Sisters | Ren\u00e9e Elise Goldsberry;Phillipa Soo;Jasmine Cephas-Jones;Leslie Odom Jr.;Original Broadway Cast of Hamilton",
+      "genius": "The Schuyler Sisters | The Schuyler Sisters Lyrics - Phillipa Soo, Jasmine Cephas-Jones, Leslie Odom, Jr., Original Broadway Cast of \"Hamilton\" & Rene Elise Goldsberry",
+      "kind": "fuzzy_artist"
+    },
+    {
+      "spotify": "INDUSTRY BABY (feat. Jack Harlow) | Lil Nas X;Jack Harlow",
+      "genius": "INDUSTRY BABY | Lil Nas X & Jack Harlow",
+      "kind": "fuzzy_artist"
+    },
+    {
+      "spotify": "Non-Stop | Leslie Odom Jr.;Lin-Manuel Miranda;Ren\u00e9e Elise Goldsberry;Phillipa Soo;Christopher Jackson;Original Broadway Cast of Hamilton",
+      "genius": "Non-Stop | Leslie Odom, Jr., Lin-Manuel Miranda, Phillipa Soo, Christopher Jackson, Original Broadway Cast of \"Hamilton\" & Rene Elise Goldsberry",
+      "kind": "fuzzy_artist"
+    },
+    {
+      "spotify": "Wait for It | Leslie Odom Jr.;Original Broadway Cast of Hamilton",
+      "genius": "Wait For It | Leslie Odom, Jr. & Original Broadway Cast of \"Hamilton\"",
+      "kind": "fuzzy_artist"
+    },
+    {
+      "spotify": "It's Quiet Uptown | Ren\u00e9e Elise Goldsberry;Lin-Manuel Miranda;Phillipa Soo;Original Broadway Cast of Hamilton",
+      "genius": "Its Quiet Uptown | It's Quiet Uptown Lyrics - Lin-Manuel Miranda, Phillipa Soo, Original Broadway Cast of \"Hamilton\" & Rene Elise Goldsberry",
+      "kind": "fuzzy_artist"
+    },
+    {
+      "spotify": "Dear Theodosia | Leslie Odom Jr.;Lin-Manuel Miranda",
+      "genius": "Dear Theodosia | Dear Theodosia Lyrics - Lin-Manuel Miranda & Leslie Odom, Jr.",
+      "kind": "fuzzy_artist"
+    },
+    {
+      "spotify": "L O V E | Michael Bubl\u00e9",
+      "genius": "L.O.V.E. | Michael Bubl",
+      "kind": "fuzzy_artist"
+    },
+    {
+      "spotify": "Heartbreak Anniversary | Giveon",
+      "genius": "HEARTBREAK ANNIVERSARY | GIVON",
+      "kind": "fuzzy_artist"
+    },
+    {
+      "spotify": "Jackie Chan | Ti\u00ebsto;Dzeko;Preme;Post Malone",
+      "genius": "Jackie Chan | Tisto & Dzeko",
+      "kind": "fuzzy_artist"
+    },
+    {
+      "spotify": "Beggin' | M\u00e5neskin",
+      "genius": "Beggin | Mneskin",
+      "kind": "fuzzy_artist"
+    },
+    {
+      "spotify": "I WANNA BE YOUR SLAVE | M\u00e5neskin",
+      "genius": "I WANNA BE YOUR SLAVE Remix | Mneskin & Iggy Pop",
+      "kind": "fuzzy_artist"
+    },
+    {
+      "spotify": "Electric Love | B\u00d8RNS",
+      "genius": "Electric Love | BRNS",
+      "kind": "fuzzy_artist"
+    },
+    {
+      "spotify": "Make Me Feel | Janelle Mon\u00e1e",
+      "genius": "Make Me Feel | Janelle Mone",
+      "kind": "fuzzy_artist"
+    },
+    {
+      "spotify": "Read All About It, Pt. III | Emeli Sand\u00e9",
+      "genius": "Read All About It Pt. III | Emeli Sand",
+      "kind": "fuzzy_artist"
+    },
+    {
+      "spotify": "Feeling Good | Michael Bubl\u00e9",
+      "genius": "Feeling Good | Michael Bubl",
+      "kind": "fuzzy_artist"
+    },
+    {
+      "spotify": "Deep End | Foushe\u00e9",
+      "genius": "\u200bdeep end | Foushe",
+      "kind": "fuzzy_artist"
+    },
+    {
+      "spotify": "Haven't Met You Yet | Michael Bubl\u00e9",
+      "genius": "Havent Met You Yet | Michael Bubl",
+      "kind": "fuzzy_artist"
+    },
+    {
+      "spotify": "still feel. | half\u2022alive",
+      "genius": "\u200bstill feel. | halfalive",
+      "kind": "fuzzy_artist"
+    },
+    {
+      "spotify": "Should I | Ril\u00e8s",
+      "genius": "Should I | Rils",
+      "kind": "fuzzy_artist"
+    },
+    {
+      "spotify": "Shout At The Devil | M\u00f6tley Cr\u00fce",
+      "genius": "Shout at the Devil | Mtley Cre",
+      "kind": "fuzzy_artist"
+    },
+    {
+      "spotify": "Ace of Spades | Mot\u00f6rhead",
+      "genius": "Ace of Spades | Motrhead",
+      "kind": "fuzzy_artist"
+    },
+    {
+      "spotify": "Pesetas | Ril\u00e8s",
+      "genius": "Pesetas | Rils",
+      "kind": "fuzzy_artist"
+    },
+    {
+      "spotify": "THANK GOD | Ril\u00e8s",
+      "genius": "Thank God | Rils",
+      "kind": "fuzzy_artist"
+    }
+  ],
   "unmatched_examples": [
     {
       "track_name": "Unholy (feat. Kim Petras)",

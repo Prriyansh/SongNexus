@@ -93,3 +93,30 @@ def test_find_prefers_a_version_with_lyrics(tmp_path, demo_dir):
     tracks.loc[1, "lyric_row"], tracks.loc[1, "popularity"] = 0, 1
     tracks.to_parquet(tmp_path / "tracks.parquet", index=False)
     assert Catalog(tmp_path).find(tracks.loc[0, "track_name"])["id"] == tracks.loc[1, "track_id"]
+
+
+# New change: the catalog uses sentence embeddings for meaning when emb.npy lines up with the songs
+def _copy_with_embeddings(demo_dir, tmp_path, rows):
+    import shutil
+
+    import numpy as np
+    for f in demo_dir.iterdir():
+        shutil.copy(f, tmp_path)
+    emb = np.random.default_rng(0).normal(size=(rows, 8)).astype("float32")
+    np.save(tmp_path / "emb.npy", emb / np.linalg.norm(emb, axis=1, keepdims=True))
+    return Catalog(tmp_path)
+
+
+def test_embeddings_are_used_when_they_line_up(demo_dir, tmp_path, catalog):
+    import similarity as sim
+    n = int((catalog.tracks.lyric_row >= 0).sum())
+    cat = _copy_with_embeddings(demo_dir, tmp_path, n)
+    assert cat.semantic_method == "embeddings" and catalog.semantic_method == "lsa"
+    a, b = cat.tracks.loc[cat.tracks.lyric_row >= 0, "track_id"].head(2).tolist()
+    same = sim.lyric_similarity(cat, cat.index_of(a), cat.index_of(a))
+    other = sim.lyric_similarity(cat, cat.index_of(a), cat.index_of(b))
+    assert same["semantic"] == 1.0 and 0 <= other["semantic"] <= 1
+
+
+def test_embeddings_that_do_not_line_up_are_ignored(demo_dir, tmp_path):
+    assert _copy_with_embeddings(demo_dir, tmp_path, 3).semantic_method == "lsa"

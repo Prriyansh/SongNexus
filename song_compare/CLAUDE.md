@@ -17,14 +17,14 @@ function; keep the runtime bundle under Vercel's 500 MB (runtime deps only in re
 - `.python-version` — Python 3.12 (used by Vercel).
 - `requirements.txt` — runtime dependencies only (Flask, pandas, NumPy, SciPy, pyarrow); this is
   what a deployment installs, so don't add data-prep or test packages here.
-- `requirements-prepare.txt` — adds scikit-learn and vaderSentiment for `prepare_data.py`;
-  `datasets` is opt-in, only for `--hf`.
+- `requirements-prepare.txt` — adds scikit-learn, vaderSentiment and rapidfuzz for `prepare_data.py`;
+  `datasets` is opt-in, only for `--hf`, and `sentence-transformers` is opt-in, only for embeddings.
 - `requirements-dev.txt` — adds pytest and pytest-cov on top of the prepare requirements.
 - `.coveragerc` — coverage for `pytest --cov`: every line and branch, failing below 100%; only
   `if __name__ == "__main__":` entry points are left out.
 - `pytest.ini` — tests live in `tests/`; `.` and `backend/` are on the import path.
-- `prepare_data.py` — builds `data/processed/` from the Spotify CSV + Genius lyrics: matching,
-  lyric NLP, TF-IDF/LSA vectors, audio bounds, match report. `prepare()` is the entry point
+- `prepare_data.py` — builds `data/processed/` from the Spotify CSV + Genius lyrics: exact then
+  fuzzy matching, lyric NLP, TF-IDF/LSA vectors, optional sentence embeddings, audio bounds, match report. `prepare()` is the entry point
   (takes an output folder); `main()` is the CLI.
 - `make_demo_data.py` — `write_demo(folder)` writes a small made-up dataset in the same format,
   used by the tests and for trying the app without downloads.

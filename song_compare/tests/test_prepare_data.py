@@ -70,3 +70,95 @@ def test_prepare_never_stores_lyric_text(demo_dir):
     assert "lyrics" not in tracks.columns
     stored = " ".join(tracks["lyrics_analysis"].dropna())
     assert "whole world slows" not in stored  # a line from the demo lyrics
+
+
+# New change: tests for the normalisation and fuzzy matching rules
+def test_norm_text_drops_apostrophes_and_trailing_version_words():
+    assert prep.norm_text("God's Plan") == prep.norm_text("Gods Plan") == "gods plan"
+    assert prep.norm_text("Old Town Road Remix") == prep.norm_text("Old Town Road - Remix") == "old town road"
+    assert prep.norm_text("Version") == "version"            # a title that is only the word stays
+    assert prep.norm_artist("The Beatles") == prep.norm_artist("Beatles") == "beatles"
+
+
+def test_fuzzy_rules_accept_small_typos_but_not_different_numbers():
+    assert prep.titles_close("midnight hearts", "midnight heats")
+    assert not prep.titles_close("midnight", "midnight hearts forever")   # lengths too different
+    assert not prep.titles_close("song part 1", "song part 2")
+    assert not prep.titles_close("love", "dove")             # first letter differs
+    assert prep.artists_close("beyonc", "beyonce")
+    assert not prep.artists_close("lil baby", "lil wayne")
+
+
+def test_match_lyrics_uses_fuzzy_passes_and_prefers_exact_matches():
+    spotify = pd.DataFrame({"title_n": ["drunk in love", "midnight hearts"],
+                            "match_key": ["drunk in love|beyonce", "midnight hearts|mira vale"]})
+    genius = pd.DataFrame({
+        "title": ["Drunk in Love", "Midnight Heats", "Midnight Hearts"],
+        "artist": ["Beyonc", "Mira Vale", "Mira Vale"],
+        "lyrics": ["lost accent artist", "typo in the title, and longer than the exact one", "exact"],
+    })
+    extra = pd.DataFrame({"title": ["Drunk in Love", "Brand New Song", "Paper Skyline"],
+                          "artist": ["Someone Else", "Nobody Known", "Mira Vale"],
+                          "lyrics": ["same title, other artist", "unknown artist", "known artist, other title"]})
+    genius = pd.concat([genius, extra], ignore_index=True)       # rows that must not match anything
+    found = prep.match_lyrics(spotify, iter([genius]))
+    assert set(found) == {0, 1}
+    assert found[0][3] == "fuzzy_artist"
+    assert found[1][0] == "exact" and found[1][3] == "exact"   # exact wins even though the fuzzy copy is longer
+    assert list(prep.match_lyrics(spotify, iter([genius]), fuzzy=False)) == [1]
+
+
+def test_report_counts_fuzzy_matches_and_tests_skip_embeddings(demo_dir):
+    report = json.loads((demo_dir / "match_report.json").read_text())
+    assert report["matched_exact"] + report["matched_fuzzy"] >= report["matched_with_lyrics"]
+    assert report["matched_fuzzy"] > 0                         # the demo data has spelling differences
+    assert report["semantic_method"] == "lsa" and not (demo_dir / "emb.npy").exists()
+
+
+def test_embed_lyrics_falls_back_without_the_package(monkeypatch):
+    import sys
+    monkeypatch.setitem(sys.modules, "sentence_transformers", None)   # makes the import fail
+    assert prep.embed_lyrics(["some words"]) is None
+
+
+# New change: the scoring uses rapidfuzz when it is installed and difflib otherwise
+def test_similarity_ratio_uses_rapidfuzz_or_difflib(monkeypatch):
+    import sys
+    import types
+    fake = types.ModuleType("rapidfuzz")
+    fake.fuzz = types.SimpleNamespace(ratio=lambda a, b: 50.0)
+    monkeypatch.setitem(sys.modules, "rapidfuzz", fake)
+    assert prep.similarity_ratio("abc", "abd") == 0.5
+    monkeypatch.setitem(sys.modules, "rapidfuzz", None)              # makes the import fail
+    assert prep.similarity_ratio("abcd", "abcd") == 1.0
+
+
+# New change: with a sentence model available, prepare() writes one embedding per song with lyrics
+def test_prepare_builds_embeddings_with_a_sentence_model(tmp_path, monkeypatch):
+    import sys
+    import types
+
+    import numpy as np
+
+    from catalog import Catalog
+    from make_demo_data import write_demo
+
+    class FakeModel:                     # stands in for SentenceTransformer, so nothing is downloaded
+        def __init__(self, name):
+            self.name = name
+
+        def encode(self, texts, **kwargs):
+            vecs = np.array([[len(t) % 7 + 1, t.count("love") + 1, 1.0] for t in texts], dtype="float32")
+            return vecs / np.linalg.norm(vecs, axis=1, keepdims=True)
+
+    fake = types.ModuleType("sentence_transformers")
+    fake.SentenceTransformer = FakeModel
+    monkeypatch.setitem(sys.modules, "sentence_transformers", fake)
+    spotify_csv, genius_csv = write_demo(tmp_path / "raw")
+    out = tmp_path / "processed"
+    report = prep.prepare(spotify_csv, genius_csv, out=out, embed_model="fake-model")
+    emb = np.load(out / "emb.npy")
+    assert report["semantic_method"] == "embeddings"
+    assert emb.shape == (report["matched_with_lyrics"], 3)
+    assert np.allclose(np.linalg.norm(emb, axis=1), 1.0)
+    assert Catalog(out).semantic_method == "embeddings"

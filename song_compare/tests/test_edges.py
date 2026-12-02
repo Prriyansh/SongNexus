@@ -72,14 +72,18 @@ def test_prepare_leaves_out_lyrics_too_short_to_compare(tmp_path):
 
 def test_main_needs_a_lyrics_source_and_passes_the_options_on(monkeypatch, capsys):
     calls = []
-    monkeypatch.setattr(prep, "prepare", lambda *args: calls.append(args))
+    # New change: main also passes the fuzzy matching and embedding options on
+    monkeypatch.setattr(prep, "prepare", lambda *args, **kwargs: calls.append((args, kwargs)))
     monkeypatch.setattr(sys, "argv", ["prepare_data.py", "--spotify", "s.csv"])
     with pytest.raises(SystemExit):
         prep.main()
     assert "pass --genius PATH or --hf" in capsys.readouterr().err
     monkeypatch.setattr(sys, "argv", ["prepare_data.py", "--spotify", "s.csv", "--genius", "g.csv"])
     prep.main()
-    assert calls == [("s.csv", "g.csv", False)]
+    monkeypatch.setattr(sys, "argv", ["prepare_data.py", "--spotify", "s.csv", "--hf", "--no-fuzzy", "--no-embeddings"])
+    prep.main()
+    assert calls == [(("s.csv", "g.csv", False), {"fuzzy": True, "embed_model": prep.DEFAULT_EMBED_MODEL}),
+                     (("s.csv", None, True), {"fuzzy": False, "embed_model": None})]
 
 
 # ---------------------------------------------------------------- catalog

@@ -56,8 +56,14 @@ def lyric_similarity(cat, i, j):
         return None
     la, lb = cat.tracks.at[i, "lyrics_analysis"], cat.tracks.at[j, "lyrics_analysis"]
 
-    # Semantic: cosine of LSA topic vectors (same subject, even with different words)
-    semantic = max(0.0, float(cat.lsa[ra] @ cat.lsa[rb]))
+    # New change: meaning now comes from sentence embeddings when available. Their cosine is rescaled
+    # so a typical random pair scores 0 and identical lyrics score 1. LSA is the fallback.
+    if cat.emb is not None:
+        raw = float(cat.emb[ra] @ cat.emb[rb])
+        semantic = min(1.0, max(0.0, (raw - cat.emb_base) / (1 - cat.emb_base + 1e-9)))
+    else:
+        # Semantic: cosine of LSA topic vectors (same subject, even with different words)
+        semantic = max(0.0, float(cat.lsa[ra] @ cat.lsa[rb]))
     # Vocabulary: cosine of TF IDF vectors (shared distinctive words)
     vocab = float((cat.tfidf[ra].multiply(cat.tfidf[rb])).sum())
     # Themes: cosine between the 8 theme score vectors

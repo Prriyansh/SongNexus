@@ -65,6 +65,7 @@ def write_demo(raw=RAW, seed=7):
     """Writes demo_spotify.csv and demo_genius.csv into `raw` and returns their paths."""
     raw = Path(raw)
     rng = random.Random(seed)
+    typo_rng = random.Random(seed + 1)   # New change: separate generator for spelling differences, so the rest of the demo data stays the same
     nrng = np.random.default_rng(seed)
     # Each artist has a home genre and a small personal sound offset, so their songs cluster.
     artist_genre = {a: rng.choice(list(GENRES)) for a in ARTISTS}
@@ -100,6 +101,12 @@ def write_demo(raw=RAW, seed=7):
             # Write the credit the way Genius would: different separators, sometimes a suffix on the title.
             g_artist = " & ".join(artists) if len(artists) > 1 else lead
             g_title = title + (" (Remastered)" if rng.random() < 0.1 else "")
+            # New change: a few small spelling differences, like the real datasets have, so fuzzy matching gets tested
+            if typo_rng.random() < 0.12:
+                cut = typo_rng.randrange(len(title) - 3, len(title) - 1)
+                g_title = title[:cut] + title[cut + 1:]          # one letter missing from the title
+            elif typo_rng.random() < 0.08 and len(artists) == 1:
+                g_artist = lead[:-1]                              # last letter lost, like "Beyonc"
             gn_rows.append({"title": g_title, "artist": g_artist, "tag": genre, "year": rng.randint(1995, 2024),
                             "lyrics": lyrics_for(theme, rng)})
 

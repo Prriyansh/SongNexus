@@ -52,8 +52,11 @@ async function api(path) {
 function showError(msg) { const el = $("#error"); el.textContent = msg; el.hidden = !msg; }
 
 // ---------- stats in the top bar
+// New change: remembers which method scores meaning (sentence embeddings or LSA) for the lyrics section
+let meaningLabel = "Meaning";
 api("/api/stats").then(s => {
   $("#stats").textContent = `${s.songs.toLocaleString()} songs · ${s.with_lyrics.toLocaleString()} with lyric analysis`;
+  meaningLabel = s.semantic_method === "embeddings" ? "Meaning (embeddings)" : "Meaning (LSA)";
 }).catch(e => showError(e.message));
 
 // ---------- pickers: the main app's chooser (button + search popover)
@@ -181,7 +184,7 @@ function render(d) {
       <div class="chip-row"><span class="chip">${esc(cap(x.top_emotion))}</span><span class="chip">${v > 0.1 ? "Positive" : v < -0.1 ? "Negative" : "Mixed"} (${v.toFixed(2)})</span>
       ${x.top_themes.map(h => `<span class="chip">${esc(cap(h))}</span>`).join("")}</div></div>`; };
     $("#lyrics").innerHTML = sectionTitle("LYRICS", "What they're about") + `<div class="lyric-sides">${side(a)}${side(b)}</div>` +
-      [["Meaning", L.semantic], ["Shared words", L.vocabulary], ["Themes", L.themes], ["Sentiment", L.sentiment]]
+      [[meaningLabel, L.semantic], ["Shared words", L.vocabulary], ["Themes", L.themes], ["Sentiment", L.sentiment]]
         .map(([n, v]) => `<div class="audio-row"><div class="audio-label"><span>${n}</span><strong>${pct(v)}%</strong></div>${bars(pct(v))}</div>`).join("");
   }
 

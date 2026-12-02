@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import scipy.sparse as sp
 
-from text import artist_variants, norm_text
+from text import artist_variants, norm_artist, norm_text
 
 PROCESSED = Path(__file__).resolve().parent.parent / "data" / "processed"
 
@@ -59,6 +59,22 @@ class Catalog:
         self.tfidf = sp.load_npz(data_dir / "tfidf.npz") if (data_dir / "tfidf.npz").exists() else None
         self.lsa = np.load(data_dir / "lsa.npy") if (data_dir / "lsa.npy").exists() else None
 
+        # New change: load sentence embeddings if prepare_data.py built them (ignored if they do not line up
+        # with the songs), and measure the typical cosine between two random songs so scores can be rescaled
+        self.emb, self.emb_base = None, 0.0
+        n_lyrics = int((self.tracks["lyric_row"] >= 0).sum())
+        if (data_dir / "emb.npy").exists():
+            emb = np.load(data_dir / "emb.npy")
+            if emb.ndim == 2 and emb.shape[0] == n_lyrics and n_lyrics > 1:
+                self.emb = emb
+                r = np.random.default_rng(0)
+                a, b = r.integers(0, n_lyrics, 20000), r.integers(0, n_lyrics, 20000)
+                keep = a != b
+                self.emb_base = float(np.median((emb[a[keep]] * emb[b[keep]]).sum(axis=1)))
+            else:
+                print("emb.npy does not match the songs, so meaning uses LSA. Rerun prepare_data.py.")
+        self.semantic_method = "embeddings" if self.emb is not None else "lsa"
+
         # Calibration: the typical (median) distance between two random songs.
         # We use it later so that a score of 50% means "about as different as a random pair".
         rng = np.random.default_rng(0)
@@ -94,6 +110,7 @@ class Catalog:
         hits = self.tracks[mask].sort_values("popularity", ascending=False).head(limit)
         return [self.brief(r) for _, r in hits.iterrows()]
 
+    # New change: stored artist names are normalised with norm_artist, the same way as the query
     def find(self, title, artist=""):
         """
         The dataset's version of a song named elsewhere: same normalised title (ignoring
@@ -109,7 +126,7 @@ class Catalog:
             return None
         if wanted:
             rows = [i for i in rows
-                    if wanted & {norm_text(a) for a in str(self.tracks.at[i, "artists"]).split(";")}]
+                    if wanted & {norm_artist(a) for a in str(self.tracks.at[i, "artists"]).split(";")}]
         if not rows:
             return None
         best = max(rows, key=lambda i: (self.tracks.at[i, "lyric_row"] >= 0, self.tracks.at[i, "popularity"]))

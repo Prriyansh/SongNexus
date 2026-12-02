@@ -11,7 +11,7 @@ on the Flask service to change the main app address (default `http://localhost:3
 
 ## Run it
 
-Needs Python 3.12. The processed catalog (76,537 songs, 19,352 with lyric analysis) is in
+Needs Python 3.12. The processed catalog (79,420 songs, 21,305 with lyric analysis) is in
 `data/processed/`, so no downloads are needed to run it.
 
 ```bash
@@ -65,8 +65,20 @@ python prepare_data.py --spotify data/raw/dataset.csv --genius data/raw/genius
 # or: python prepare_data.py --spotify data/raw/dataset.csv --hf
 ```
 
-It writes `tracks.parquet`, `audio_bounds.json`, `tfidf.npz`, `lsa.npy` and
+It writes `tracks.parquet`, `audio_bounds.json`, `tfidf.npz`, `lsa.npy`, `emb.npy` and
 `match_report.json` to `data/processed/`.
+
+**Fuzzy matching.** After the exact title and artist match, a song also matches when the title or
+the artist is spelled slightly differently ("God's Plan" vs "Gods Plan", "Beyoncé" vs "Beyonc",
+a missing letter). An exact match always wins. `match_report.json` lists `matched_exact`,
+`matched_fuzzy` and `fuzzy_examples` to spot check. `--no-fuzzy` turns it off.
+
+**Sentence embeddings.** The meaning part of the lyric score uses a pretrained sentence
+transformer (`all-MiniLM-L6-v2`) instead of LSA when `emb.npy` exists. Building it needs
+`pip install sentence-transformers` (it installs PyTorch and downloads the model, about 90 MB, on
+the first run) and takes a few extra minutes. Without it, or with `--no-embeddings`, meaning uses
+LSA as before. Serving only loads `emb.npy` with NumPy, so the runtime requirements don't change
+(the file adds about 33 MB to the deployed bundle).
 
 **No data?** `python make_demo_data.py` writes a small made-up dataset to `data/raw/`; build it
 with `python prepare_data.py --spotify data/raw/demo_spotify.csv --genius data/raw/demo_genius.csv`.
