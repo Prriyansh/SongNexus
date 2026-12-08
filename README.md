@@ -86,7 +86,6 @@ labelled as made up where it shows:
   playlist, and two playlists on one map joined by a short code.
 - **Discover:** Library imports (Spotify, YouTube Music, Apple Music, Last.fm, ListenBrainz, Deezer,
   playlist files), Six Degrees, Stories, Ask, Games and Around You.
-- **Accounts:** Google sign-in keeps games, Top 5 and services the same across browsers.
 - Every feature runs without API keys; keys only add sources. Tests cover 100% of the code.
 
 ## Known limits
