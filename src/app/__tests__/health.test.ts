@@ -49,6 +49,8 @@ describe("the health check", () => {
     ]);
     expect(bare.features).toMatchObject({ leaderboards: false, accounts: false, aroundYou: false, aiSearch: false, soundService: false });
     expect([bare.version, bare.environment]).toEqual([null, "production"]);
+    expect(bare.samples).toBe(true);
+    expect(healthOf({ NODE_ENV: "development", AROUND_YOU_SAMPLES: "0" }).samples).toBe(false);
     const memory = healthOf({ NODE_ENV: "production", SONG_NEXUS_MEMORY_STORE: "1", GOOGLE_CLIENT_ID: "c", SESSION_SECRET: "s".repeat(32) });
     expect(memory.problems).toEqual(["Memory storage in production: each server instance has its own, and all of it goes on a restart."]);
     expect(memory.features.accounts).toBe(true);

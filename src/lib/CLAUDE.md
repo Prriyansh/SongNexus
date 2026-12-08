@@ -22,6 +22,8 @@ Server-side integration layer. Everything that knows about MusicBrainz or Deezer
 - `discogs.ts`, `genius.ts` — album and song credits; `more-credits.ts` runs both and reports on each.
 - `wikidata.ts`, `listenbrainz.ts`, `lastfm.ts` — facts and audience; `artist-insights.ts` combines them.
 - `similar.ts` — similar artists and songs with reasons; `taste.ts` — playlist maps; `rooms.ts` — short codes and their storage.
+- `demo.ts` — the sample friend (Sam) for demos: Friends' demo room code `DEMO42` and the playlists
+  in it. No imports, so the frontend may use it. The demo room (`rooms.ts`) needs no storage.
 - `health.ts` — what `/api/health` reports: storage, features switched on (Discover's too) and setup
   problems, from which settings are present, never their values.
 - `CLAUDE.md` — this guide.

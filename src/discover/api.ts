@@ -129,6 +129,8 @@ export type CommunityView = {
   kind: "campus" | "country";
   name: string;
   members: number;
+  /** How many of the members are made up for a demo. */
+  samples: number;
   sharing: number;
   needed: number;
   chart: { artist: ArtistRef; members: number }[];
@@ -136,8 +138,10 @@ export type CommunityView = {
   joined: boolean;
 };
 
+/** A community made up for a demo, to look around. */
+export type SampleCommunity = { id: string; kind: "campus" | "country"; name: string };
 export const communities = (signal?: AbortSignal) =>
-  getJson<{ joined: CommunityView[]; campus: string | null; signedIn: boolean }>("communities", {}, signal);
+  getJson<{ joined: CommunityView[]; campus: string | null; signedIn: boolean; samples: SampleCommunity[]; joinable: boolean }>("communities", {}, signal);
 export const community = (id: string, signal?: AbortSignal) => getJson<CommunityView>("communities", { id }, signal);
 export const joinCommunity = (id: string, artists: string[]) => send<CommunityView>("communities", "POST", { id, artists });
 export const leaveCommunity = (id: string) => send<{ left: string }>(`communities?id=${encodeURIComponent(id)}`, "DELETE");

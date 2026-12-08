@@ -8,16 +8,21 @@ export function hashOf(text: string): number {
   return h >>> 0;
 }
 
-/** A fixed shuffle (mulberry32): the same seed always gives the same order. */
-export function shuffled<T>(items: T[], seed: number): T[] {
-  const out = [...items];
+/** Fixed random numbers from 0 up to 1 (mulberry32): the same seed always gives the same ones. */
+export function randomOf(seed: number): () => number {
   let state = seed;
-  const next = () => {
+  return () => {
     state = (state + 0x6d2b79f5) | 0;
     let t = Math.imul(state ^ (state >>> 15), 1 | state);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+/** A fixed shuffle: the same seed always gives the same order. */
+export function shuffled<T>(items: T[], seed: number): T[] {
+  const out = [...items];
+  const next = randomOf(seed);
   for (let i = out.length - 1; i > 0; i--) {
     const j = Math.floor(next() * (i + 1));
     [out[i], out[j]] = [out[j], out[i]];

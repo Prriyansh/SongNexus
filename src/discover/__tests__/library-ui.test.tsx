@@ -9,11 +9,11 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }), usePa
 import { listening } from "../api";
 import FriendPaths from "../components/FriendPaths";
 import { FriendPathsButton } from "../components/FriendPathsShare";
-import { friendHref } from "../lib/links";
+import { DEMO_FRIEND_ARTISTS, DEMO_FRIEND_NAME, friendHref } from "../lib/links";
 import Library from "../components/Library";
 import { myArtists } from "../components/useListening";
 import { TOP_KEY } from "../lib/account-data";
-import { connectedIn, SERVICES_KEY } from "../lib/services";
+import { connectedIn, DEMO_USER, SERVICES_KEY } from "../lib/services";
 import { PROFILE_KEY } from "../lib/stored";
 import type { ArtistRef } from "../lib/types";
 import { all, box, click, control, find, mount, press, render, unmount } from "./dom";
@@ -94,6 +94,21 @@ describe("Library", () => {
     await settle();
     expect(connectedIn(localStorage.getItem(SERVICES_KEY))).toEqual([{ service: "deezer", user: "12" }]);
     expect(box.textContent).toContain("No listening there yet.");
+  });
+
+  it("connects the demo listener in one click, and says its listening is made up", async () => {
+    handlers["/api/discover/listening"] = () => ({ artists: [{ name: "Adele", plays: 40, artist: ADELE }] });
+    await render(<Library />);
+    await open("Deezer");
+    expect(box.textContent).not.toContain("demo listener");
+    await open("Last.fm");
+    await click(control(`Connect the demo listener (${DEMO_USER})`));
+    await settle();
+    expect(connectedIn(localStorage.getItem(SERVICES_KEY))).toEqual([{ service: "lastfm", user: DEMO_USER }]);
+    const card = find(`[aria-label='Last.fm: ${DEMO_USER}']`);
+    expect(card.textContent).toContain("Sample listening, made up for the demo, not a real profile.");
+    expect(card.querySelector("a[target=_blank]")).toBeNull();
+    expect(card.textContent).toContain("40 plays");
   });
 
   it("stops at the most services allowed", async () => {
@@ -240,6 +255,9 @@ describe("Friend paths", () => {
     await render(<FriendPathsButton />);
     await click(control("Friend paths"));
     expect(dialog()!.textContent).toContain("First tell Song Nexus what you like");
+    expect(dialog()!.textContent).toContain(`connect the demo listener (${DEMO_USER}) in Library`);
+    const sample = dialog()!.querySelector<HTMLAnchorElement>(".friend-demo-note a")!;
+    expect([sample.textContent, sample.getAttribute("href")]).toEqual(["Open Sam’s sample link", friendHref(DEMO_FRIEND_ARTISTS, DEMO_FRIEND_NAME)]);
     const library = dialog()!.querySelector<HTMLAnchorElement>('a[href="/discover/library"]')!;
     library.focus();
     expect(document.activeElement).toBe(library);

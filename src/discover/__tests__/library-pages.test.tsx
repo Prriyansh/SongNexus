@@ -16,6 +16,7 @@ vi.mock("next/link", async () => {
 import FriendsPage from "@/app/discover/friends/page";
 import LibraryPage from "@/app/discover/library/page";
 import { catalog } from "../lib/catalog";
+import { DEMO_FRIEND_ARTISTS, DEMO_FRIEND_NAME } from "../lib/links";
 import { searchCatalog } from "../lib/search";
 import { query, renderPage, textOf } from "./render";
 
@@ -37,6 +38,14 @@ describe("Friend paths", () => {
     expect(text).toContain("Sam’s artists");
     expect(text).toContain("Adele");
     expect(text).toContain("Drake");
+  });
+
+  it("says a sample friend’s link is made up, and finds all of its artists", async () => {
+    const sample = textOf(await renderPage(FriendsPage(query({ with: DEMO_FRIEND_ARTISTS.join(","), name: DEMO_FRIEND_NAME }))));
+    expect(sample).toContain("Sam’s artists");
+    expect(sample).toContain("A sample friend’s link, made up for demos.");
+    for (const name of ["Kendrick Lamar", "SZA", "The Weeknd", "Frank Ocean", "Tyler, The Creator"]) expect(sample).toContain(name);
+    expect(textOf(await renderPage(FriendsPage(query({ with: idOf("Adele"), name: "Sam" }))))).not.toContain("A sample friend’s link");
   });
 
   it("calls an unnamed or oddly named friend “your friend”, and offers your own link without one", async () => {

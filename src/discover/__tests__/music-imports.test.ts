@@ -3,6 +3,7 @@
 import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { artistOfChannel, csvRows, ImportError, MAX_BYTES, MAX_FILES, readExports, type Picked } from "../lib/imports";
+import { SAMPLE_FILES, youtubeTakeout } from "../lib/sample-imports";
 import { ZipError, zipEntries } from "../lib/zip";
 
 type ZipFile = { name: string; data: string | Buffer; method?: number; flags?: number };
@@ -256,5 +257,19 @@ describe("reading exports", () => {
       new ImportError(`Choose up to ${MAX_FILES} files at a time.`),
     );
     await expect(readExports([file("fake.zip", "not a zip")])).rejects.toThrow(ZipError);
+  });
+});
+
+describe("the sample YouTube Music file", () => {
+  it("reads as a Takeout's play history, leaving out the YouTube videos, the same every time", async () => {
+    const sample = SAMPLE_FILES["youtube-music"]!();
+    expect(sample.name).toBe("watch-history.json");
+    const tally = await readExports([{ name: sample.name, blob: sample }]);
+    const music = youtubeTakeout().filter((r) => (r as { header: string }).header === "YouTube Music");
+    expect(tally).toMatchObject({ app: "youtube-music", kinds: ["play history"], plays: music.length, to: "2026-11-30" });
+    expect(tally.artists).toHaveLength(15);
+    expect(tally.artists.slice(0, 2)).toMatchObject([{ name: "The Weeknd", plays: 34 }, { name: "Bad Bunny", plays: 29 }]);
+    expect(tally.artists.map((a) => a.name)).toContain("Rihanna");
+    expect(JSON.stringify(youtubeTakeout())).toBe(JSON.stringify(youtubeTakeout()));
   });
 });

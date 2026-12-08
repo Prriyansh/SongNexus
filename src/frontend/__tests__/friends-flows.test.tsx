@@ -4,6 +4,7 @@
 // codes that are taken, expired or unknown, invitation links, and copying without a clipboard.
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DEMO_FRIEND, DEMO_MINE, DEMO_ROOM_CODE } from '@/lib/demo';
 import { encodePlaylist } from '../taste';
 import { button, click, fetchMock, render, samplePlaylist, settle, text, type, world } from './app-harness';
 import { PHOEBE, TAYLOR } from './fixtures';
@@ -176,6 +177,24 @@ describe('codes', () => {
     await paste('vampire - Olivia Rodrigo');
     await click(button('Get a code to share'));
     expect(text()).toContain('Storage is down.');
+  });
+
+  it('offers the demo code, joins its sample friend, and keeps no room to wait on', async () => {
+    answer(`/api/rooms/${DEMO_ROOM_CODE}`, (_url, init) =>
+      json({ room: { host: DEMO_FRIEND, guest: init?.method === 'POST' ? JSON.parse(String(init.body)) : null } }));
+    await render('/friends');
+    await click(button(`Use the demo code ${DEMO_ROOM_CODE}`));
+    expect(document.querySelector<HTMLInputElement>('input.room-input')!.value).toBe(DEMO_ROOM_CODE);
+    await click(button('Continue'));
+    expect(text()).toContain('Sam wants to compare playlists');
+    expect(text()).toContain('Sam is a sample friend made up for demos.');
+    await click(button('Try a sample'));
+    await settle();
+    expect(text()).toContain('YOU AND SAM');
+    expect(localStorage.getItem('song-nexus-room')).toBeNull();
+    const calls = fetchMock.mock.calls as unknown as [string, RequestInit | undefined][];
+    const joined = calls.find(([url, init]) => url.endsWith(DEMO_ROOM_CODE) && init?.method === 'POST')!;
+    expect(JSON.parse(String(joined[1]!.body)).songs).toEqual(DEMO_MINE.songs);
   });
 
   it('says why joining a room failed', async () => {

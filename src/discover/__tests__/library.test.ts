@@ -3,11 +3,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET as listeningRoute } from "@/app/api/discover/listening/route";
 import { GET as nexusRoute } from "@/app/api/discover/nexus/route";
-import { heardFrom, ListeningError, matchHeard, TOP } from "../lib/listening";
+import { artistNamed, DEMO_HEARD, heardFrom, ListeningError, matchHeard, TOP } from "../lib/listening";
+import { artistOfChannel } from "../lib/imports";
+import { youtubeTakeout } from "../lib/sample-imports";
 import { friendPathsOf, nexusOf } from "../lib/nexus";
 import { searchCatalog } from "../lib/search";
 import { graph } from "../lib/server";
-import { connectedIn, isUser, SERVICE_INFO } from "../lib/services";
+import { connectedIn, DEMO_USER, isDemoUser, isUser, SERVICE_INFO } from "../lib/services";
 import { world } from "./world";
 
 const c = graph().catalog;
@@ -171,5 +173,28 @@ describe("the routes", () => {
     expect(nexus.artists.map((a: { name: string }) => a.name)).toEqual(["Adele", "Drake"]);
     const paths = await (await nexusRoute(new Request(`http://x/api?artists=${adele}&theirs=${drake}`))).json();
     expect(paths.paths[0].artists[0].name).toBe("Adele");
+  });
+});
+
+describe("the demo listener", () => {
+  it("answers from sample listening on ListenBrainz and Last.fm, asking no one, every artist in the catalog", async () => {
+    const fetchImpl = vi.fn<typeof fetch>();
+    expect(await heardFrom("listenbrainz", DEMO_USER, {}, fetchImpl)).toBe(DEMO_HEARD);
+    expect(await heardFrom("lastfm", "Demo-Listener", {}, fetchImpl)).toBe(DEMO_HEARD);
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect([isUser("listenbrainz", DEMO_USER), isUser("lastfm", DEMO_USER), isDemoUser("deezer", DEMO_USER), isDemoUser("lastfm", "rob")]).toEqual([true, true, false, false]);
+    const matched = matchHeard(graph().catalog, DEMO_HEARD);
+    expect(matched.every((a, i) => a.artist?.id === DEMO_HEARD[i].mbid && a.artist.name === DEMO_HEARD[i].name)).toBe(true);
+  });
+});
+
+describe("the sample YouTube Music file", () => {
+  it("names only artists the catalog has, by their exact names", () => {
+    const channels = new Set(youtubeTakeout().flatMap((r) => {
+      const { header, subtitles } = r as { header: string; subtitles: { name: string }[] };
+      return header === "YouTube Music" ? [artistOfChannel(subtitles[0].name)] : [];
+    }));
+    expect(channels.size).toBe(15);
+    for (const name of channels) expect(artistNamed(graph().catalog, name)?.name, name).toBe(name);
   });
 });

@@ -87,7 +87,11 @@ from its own Google Workspace domain.
   `lib/random.ts` — the fixed shuffle.
 - `lib/listening.ts` — top artists from ListenBrainz, Last.fm and Deezer, matched to the catalog by
   MusicBrainz ID or exact name. `lib/services.ts` — the services and the ones connected in this
-  browser (safe for the browser). `lib/nexus.ts` — which artists worked together, the people between
+  browser (safe for the browser). The username `demo-listener` (`DEMO_USER`) on ListenBrainz or
+  Last.fm answers from made-up listening (`DEMO_HEARD`, every artist in the catalog) without asking
+  the service; Library offers it in one click and labels its card as sample listening. `lib/links.ts`
+  has Sam's sample Friend paths link (`DEMO_FRIEND_ARTISTS`), offered in the sharing dialog and marked
+  as made up on the results page. `lib/nexus.ts` — which artists worked together, the people between
   them, and the shortest paths from one person's artists to another's.
 - Library's music apps. `lib/music-apps.ts` — the apps, how each connects (a sign-in, a data file, a
   username), the steps to get each app's file, which sign-ins a site has (`SPOTIFY_CLIENT_ID`;
@@ -95,7 +99,9 @@ from its own Google Workspace domain.
   `lib/imports.ts` — reading data files: Spotify's account data, extended history, library and
   playlists; Google Takeout's watch history (JSON or web page, YouTube Music plays only); Apple
   Music's play history and library; any CSV, JSON or text with an artist; counted by artist, the 100
-  most played kept. `lib/zip.ts` — reading inside zips (and zips in zips) with the browser's
+  most played kept. `lib/sample-imports.ts` — sample data files for demos (YouTube Music's
+  Takeout watch history, made up, the same every time): `ImportDrop`'s "Use a sample … file" reads
+  one like a chosen file and marks the import `SAMPLE_KIND`. `lib/zip.ts` — reading inside zips (and zips in zips) with the browser's
   DecompressionStream. `lib/spotify.ts` — Spotify's PKCE sign-in and its top artists, top songs and
   recent plays. `lib/youtube.ts` — YouTube likes that are music. `lib/brands.ts` — each app's mark
   (Simple Icons' copies of the official marks); Spotify's full logo is `public/brands/`.
@@ -110,6 +116,13 @@ from its own Google Workspace domain.
 - `lib/communities.ts` — Around You: memberships, charts (locked until 5 members share; only artists
   2+ members named), daily snapshots and the weekly recap. Deleting an account leaves every
   community. `lib/places.ts` — the countries to look around (safe for the browser).
+  `lib/samples.ts` — sample communities for a demo (on unless `AROUND_YOU_SAMPLES=0`): made-up members of
+  `campus:wisc.edu` and `country:US`, worked out the same on every request from weighted artist lists
+  (now and a week ago, for the recap), never stored. Each view counts them in `samples` and the page
+  says they are made up; real members are counted beside them. With no `c` in the address, the page
+  opens on UW–Madison's sample chart (`firstSample`). Without storage, `GET communities`
+  still answers, from a throwaway memory store (sample members only, `joinable: false`), so the page
+  works on a deploy without Redis; joining and leaving still answer 503.
 - `lib/collaborations.ts`, `lib/credits.ts` — who worked with whom, on what.
 - `lib/search.ts` — names. `lib/match.ts` — marking what matched. `lib/browse.ts` — ways in.
 - `lib/words.ts` — facts as sentences. `lib/metadata.ts` — titles, descriptions and link previews.

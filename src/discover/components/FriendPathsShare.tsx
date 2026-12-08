@@ -4,7 +4,8 @@ import { Check, Copy, Route } from "lucide-react";
 import { useState } from "react";
 import { Modal } from "@/shared/Modal";
 import { topIn, TOP_KEY } from "../lib/account-data";
-import { FRIEND_SIDE, friendHref } from "../lib/links";
+import { DEMO_FRIEND_ARTISTS, DEMO_FRIEND_NAME, FRIEND_SIDE, friendHref } from "../lib/links";
+import { DEMO_USER } from "../lib/services";
 import { favouritesIn, PROFILE_KEY } from "../lib/stored";
 import { AppLink } from "./parts";
 import { keyOf, myArtists, useListening } from "./useListening";
@@ -26,7 +27,8 @@ export function FriendArtistsHelp({ className }: { className?: string }) {
     <p className={className}>
       First tell Song Nexus what you like. Connect a service in{" "}
       <AppLink className="inline-link" href="/discover/library">Library</AppLink> or add favourites in{" "}
-      <AppLink className="inline-link" href="/about">About Me</AppLink>.
+      <AppLink className="inline-link" href="/about">About Me</AppLink>. To try it out, connect the demo
+      listener ({DEMO_USER}) in Library.
     </p>
   );
 }
@@ -72,6 +74,13 @@ function ShareArtists({ mine, waiting = false, onClose }: { mine: string[]; wait
       ) : (
         <FriendArtistsHelp />
       )}
+      <p className="friend-demo-note">
+        Trying it out?{" "}
+        <AppLink className="inline-link" href={friendHref(DEMO_FRIEND_ARTISTS, DEMO_FRIEND_NAME)}>
+          Open {DEMO_FRIEND_NAME}’s sample link
+        </AppLink>
+        , a made-up friend’s artists, to see where a link lands.
+      </p>
       <div className="share-actions">
         <button type="button" className="secondary-button" onClick={onClose}>Cancel</button>
         {canCopy && <CopyLink key={path} path={path} />}

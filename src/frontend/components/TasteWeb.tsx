@@ -9,6 +9,7 @@ import type { MusicProfile } from '../profile';
 import { findRecording } from '../resolve';
 import { readSetup } from '../setup';
 import { decodePlaylist, encodePlaylist, friendLink, layoutTaste, readStoredPlaylist, SAMPLE_MINE, storePlaylist, TASTE_WORLD_WIDTH, tasteEdges, tasteNear } from '../taste';
+import { DEMO_ROOM_CODE } from '@/lib/demo';
 import type { Room } from '@/lib/rooms';
 import type { SharedPlaylist } from '../taste';
 import type { WebNode } from '../similar-web';
@@ -278,8 +279,9 @@ export function Friends({ profile, ...props }: Props & { profile: MusicProfile }
     setBusy(true); setError('');
     try {
       const room = await joinRoom(joining, { name: name.trim(), songs });
-      const entry = { code: joining, role: 'guest' as const };
-      saveRoom(entry); setSaved(entry); showRoom(room, 'guest');
+      // The demo room keeps nothing, so there's nothing to come back to or wait on.
+      if (joining !== DEMO_ROOM_CODE) { const entry = { code: joining, role: 'guest' as const }; saveRoom(entry); setSaved(entry); }
+      showRoom(room, 'guest');
     } catch (e) { fail(e, 'Couldn’t join this room.'); } finally { setBusy(false); }
   };
   // Where short codes aren't set up, a long link carries the playlist itself instead.
@@ -328,8 +330,10 @@ export function Friends({ profile, ...props }: Props & { profile: MusicProfile }
   } else if (joining || invite) {
     const inviter = invite ? invite.name || 'A friend' : hostName ?? 'A friend';
     body = <div className="taste-panel-upload"><div className="taste-box">
-      <h3>{inviter} wants to compare playlists</h3>{nameField}
-      <PlaylistPicker label="Add your playlist to compare." savedSongs={savedSongs} onPick={songs => { if (invite) { pick(songs); setFriend(invite); } else void join(songs); }} />
+      <h3>{inviter} wants to compare playlists</h3>
+      {joining === DEMO_ROOM_CODE && <p className="taste-demo-note">{inviter} is a sample friend made up for demos. Add your playlist, or try a sample one.</p>}
+      {nameField}
+      <PlaylistPicker label="Add your playlist to compare." sample={SAMPLE_MINE} savedSongs={savedSongs} onPick={songs => { if (invite) { pick(songs); setFriend(invite); } else void join(songs); }} />
       {busy && <p className="loading-text">Joining…</p>}
       {error && <p className="error-text" role="alert">{error}</p>}
       <div className="taste-box-actions"><button className="secondary-button" onClick={startOver}>Cancel</button></div>
@@ -337,13 +341,14 @@ export function Friends({ profile, ...props }: Props & { profile: MusicProfile }
   } else {
     body = <div className="taste-panel-upload">
       <div className="taste-box"><h3>Start a comparison</h3>{nameField}
-        {mine ? <><p><Check size={13} /> {mine.songs.length} songs ready.</p><div className="taste-box-actions"><button className="primary-button" disabled={busy} onClick={() => void startRoom()}>{busy ? 'Creating…' : 'Get a code to share'}</button><button className="secondary-button" onClick={() => { setMine(null); storePlaylist(null); setLongLink(''); }}>Use a different playlist</button></div></> : <PlaylistPicker label="Add a playlist to share a code." savedSongs={savedSongs} onPick={pick} />}
+        {mine ? <><p><Check size={13} /> {mine.songs.length} songs ready.</p><div className="taste-box-actions"><button className="primary-button" disabled={busy} onClick={() => void startRoom()}>{busy ? 'Creating…' : 'Get a code to share'}</button><button className="secondary-button" onClick={() => { setMine(null); storePlaylist(null); setLongLink(''); }}>Use a different playlist</button></div></> : <PlaylistPicker label="Add a playlist to share a code." sample={SAMPLE_MINE} savedSongs={savedSongs} onPick={pick} />}
         {noCodes && longLink && <><p>Codes are unavailable. Share this playlist link instead.</p><input type="text" readOnly aria-label="Your friend link" value={longLink} onFocus={e => e.currentTarget.select()} /><div className="taste-box-actions"><CopyButton text={longLink} label="Copy link" /></div></>}
       </div>
       <div className="taste-box"><h3>Got a code?</h3>
         <p>Enter your friend’s code.</p>
         <input type="text" aria-label="Room code" className="room-input" maxLength={8} value={entered} onChange={e => setEntered(e.target.value.toUpperCase())} placeholder="••••••" />
         <div className="taste-box-actions"><button className="primary-button" disabled={busy || entered.trim().length < 6} onClick={() => lookUp(entered.trim())}><GitCompareArrows size={14} /> Continue</button></div>
+        <p className="taste-demo-note">Trying it out? <button className="inline-link" onClick={() => setEntered(DEMO_ROOM_CODE)}>Use the demo code {DEMO_ROOM_CODE}</button>: a sample friend’s playlist is waiting there.</p>
         {error && <p className="error-text" role="alert">{error}</p>}
       </div>
     </div>;

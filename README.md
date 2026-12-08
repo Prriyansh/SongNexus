@@ -34,6 +34,7 @@ settings) add more; each page says which sources were checked or what isn't set 
 | `SPOTIFY_CLIENT_ID` (a Spotify app's client ID; no secret: sign-in uses PKCE) | "Connect with Spotify" in Discover's Library: your top artists and songs and what you played lately, in a panel of their own. See `docs/alpha-readiness.md` for the app's setup and Spotify's five-person limit | Spotify listening comes in by importing Spotify's data file |
 | `YOUTUBE_CONNECT=1` (with `GOOGLE_CLIENT_ID`, and the YouTube Data API switched on for that Google project) | "Connect YouTube" in Library: the music you liked on YouTube | YouTube Music listening comes in by importing a Google Takeout |
 | `GOOGLE_CLIENT_ID` and `SESSION_SECRET` (32+ random characters) | Sign in with Google on Discover's You page, keeping games, Top 5, hidden artists and services the same in every browser, and joining Around You | Everything is kept in the browser |
+| `AROUND_YOU_SAMPLES=0` | Turns off the sample communities, which are on by default: UW–Madison (`wisc.edu`, 48 made-up members) and the United States (120), with open charts and a week's moves, listed on Around You and labelled as made up. Real members who join are counted beside them. Without storage (Redis) the charts still show, from the sample members alone, and joining is off | Around You shows only real members |
 
 The sidebar contains **About Me**, **Connection Web**, **Friends**, **Compare**, **Discover**,
 **Library** and **You**. The **More to discover** section at the bottom of Discover
@@ -58,6 +59,22 @@ Set `NEXUS_URL` for Flask if the main app uses a different address.
 | `/compare/artists` | Compare two artists (defaults to Olivia Rodrigo and Taylor Swift) |
 | `/compare/songs` | Compare two songs |
 | `/prototype` | The earlier HTML prototype |
+
+### Demo data
+
+So every part can be shown with no accounts, keys or Redis, a few made-up samples are built in, each
+labelled as made up where it shows:
+
+- **Friends**: the code `DEMO42` opens a room that already holds a sample friend's playlist (Sam).
+  "Use the demo code" under *Got a code?* fills it in; "Try a sample" adds a sample playlist of yours.
+- **Library**: the username `demo-listener` on ListenBrainz or Last.fm answers with sample listening
+  ("Connect the demo listener" fills it in). Its artists then feed Your Nexus, Friend paths and Around You.
+- **Library, YouTube Music**: "Use a sample YouTube Music file" imports a made-up Google Takeout
+  (watch history, 15 artists) through the same reading and matching as a real one; the import is
+  marked "sample data, made up".
+- **Friend paths**: the dialog links to Sam's sample link, so the results page can be shown at once.
+- **Around You**: opens on UW–Madison's sample chart (48 made-up members, with the week's moves), and
+  the United States has one too (see the table above).
 
 ## Share it (deploy to Vercel)
 

@@ -20,6 +20,7 @@ const view = (over: Partial<CommunityView> = {}): CommunityView => ({
   kind: "country",
   name: "Sweden",
   members: 6,
+  samples: 0,
   sharing: 5,
   needed: 0,
   chart: [{ artist: person(1), members: 4 }],
@@ -73,6 +74,44 @@ describe("Around You", () => {
     expect(box.textContent).toContain("Sign in on You");
     expect(control("Share this chart")).toBeTruthy();
     expect(all("button").some((b) => b.textContent!.includes("Join"))).toBe(false);
+  });
+
+  it("links the sample communities and says which members are made up", async () => {
+    const samples = [
+      { id: "campus:wisc.edu", kind: "campus", name: "wisc.edu" },
+      { id: "country:US", kind: "country", name: "United States" },
+    ];
+    handlers["/api/discover/communities"] = (_m, url) =>
+      url.searchParams.get("id")
+        ? view({ id: "campus:wisc.edu", kind: "campus", name: "wisc.edu", members: 48, samples: 48, sharing: 48 })
+        : { joined: [], campus: null, signedIn: false, samples };
+    await render(<AroundYou countries={COUNTRIES} looking="campus:wisc.edu" />);
+    await settle();
+    expect(box.textContent).toContain("Campus · 48 members, 48 sharing");
+    expect(box.textContent).toContain("Sample data: 48 members made up for the demo, not real people.");
+    const sampleLinks = find("[aria-label='Sample communities']");
+    expect(sampleLinks.textContent).toContain("wisc.edu (campus)");
+    expect(sampleLinks.textContent).toContain("United States (country)");
+    const hrefs = all<HTMLAnchorElement>("a").map((a) => a.getAttribute("href"));
+    expect(hrefs).toEqual(expect.arrayContaining([aroundHref("campus:wisc.edu"), aroundHref("country:US")]));
+  });
+
+  it("says when no one can join, in place of asking to sign in", async () => {
+    handlers["/api/discover/communities"] = (_m, url) =>
+      url.searchParams.get("id") ? view() : { joined: [], campus: null, signedIn: false, samples: [], joinable: false };
+    await render(<AroundYou countries={COUNTRIES} looking={null} />);
+    await settle();
+    expect(box.textContent).toContain("Joining isn’t open on this server yet");
+    expect(box.textContent).not.toContain("Sign in on You");
+  });
+
+  it("shows no sample section and no made-up members for a real community", async () => {
+    handlers["/api/discover/communities"] = (_m, url) =>
+      url.searchParams.get("id") ? view() : { joined: [], campus: null, signedIn: false, samples: [] };
+    await render(<AroundYou countries={COUNTRIES} looking="country:SE" />);
+    await settle();
+    expect(box.textContent).not.toContain("Sample communities");
+    expect(box.textContent).not.toContain("Sample data");
   });
 
   it("looks around the country picked", async () => {

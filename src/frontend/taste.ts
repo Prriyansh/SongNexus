@@ -3,6 +3,7 @@
 import type { PlaylistSong, TasteLink, TasteMap, TasteNode } from '@/lib/types';
 import type { WebEdge, WebNode } from './similar-web';
 import { WEB_CARD } from './similar-web';
+import { DEMO_FRIEND, DEMO_MINE } from '@/lib/demo';
 
 const STORAGE_KEY = 'song-nexus-playlist';
 const MAX_ROWS = 250;
@@ -105,11 +106,5 @@ export function tasteNear(id: string, map: TasteMap): string[] {
   return [...new Set(map.links.flatMap(l => l.from === id ? [l.to] : l.to === id ? [l.from] : []))].flatMap(other => names.get(other) ?? []);
 }
 
-export const SAMPLE_MINE: SharedPlaylist = { name: 'You', songs: [
-  ['vampire', 'Olivia Rodrigo'], ['good 4 u', 'Olivia Rodrigo'], ['Anti-Hero', 'Taylor Swift'], ['cardigan', 'Taylor Swift'], ['Kill Bill', 'SZA'], ['Good Days', 'SZA'],
-  ['Espresso', 'Sabrina Carpenter'], ['bad guy', 'Billie Eilish'], ['Levitating', 'Dua Lipa'], ['Motion Sickness', 'Phoebe Bridgers'], ['Royals', 'Lorde'], ['As It Was', 'Harry Styles'],
-].map(([title, artist]) => ({ title, artist })) };
-export const SAMPLE_FRIEND: SharedPlaylist = { name: 'Sam', songs: [
-  ['HUMBLE.', 'Kendrick Lamar'], ['Money Trees', 'Kendrick Lamar'], ['Kill Bill', 'SZA'], ['Snooze', 'SZA'], ['Blinding Lights', 'The Weeknd'], ['Save Your Tears', 'The Weeknd'],
-  ['Pink + White', 'Frank Ocean'], ['Nights', 'Frank Ocean'], ['Anti-Hero', 'Taylor Swift'], ['Heat Waves', 'Glass Animals'], ['See You Again', 'Tyler, The Creator'], ['Get Lucky', 'Daft Punk'],
-].map(([title, artist]) => ({ title, artist })) };
+export const SAMPLE_MINE: SharedPlaylist = DEMO_MINE;
+export const SAMPLE_FRIEND: SharedPlaylist = DEMO_FRIEND;

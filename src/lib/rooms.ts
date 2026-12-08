@@ -3,6 +3,7 @@
 // when configured; in memory for local development, where one process serves every request.
 
 import { randomInt } from "node:crypto";
+import { DEMO_FRIEND, DEMO_ROOM_CODE } from "./demo";
 import type { PlaylistSong } from "./types";
 
 const TTL_SECONDS = 7 * 24 * 60 * 60;
@@ -72,6 +73,13 @@ export function roomStore(env: Record<string, string | undefined> = process.env)
   if (env.NODE_ENV === "production") return null;
   return (shared.__songNexusRooms ??= memoryStore());
 }
+
+/**
+ * The demo room (DEMO_ROOM_CODE): Sam's sample playlist is always its host, and anyone can join it any
+ * number of times. Nothing is stored, so it works without Redis; each join answers only to the joiner.
+ */
+export const isDemoCode = (code: string) => code === DEMO_ROOM_CODE;
+export const demoRoom = (guest: RoomMember | null = null): Room => ({ host: DEMO_FRIEND, guest });
 
 const hostKey = (code: string) => `room:${code}:host`;
 const guestKey = (code: string) => `room:${code}:guest`;

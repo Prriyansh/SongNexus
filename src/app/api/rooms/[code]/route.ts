@@ -1,4 +1,4 @@
-import { isRoomCode, joinRoom, normalizeCode, readRoom, roomStore } from "@/lib/rooms";
+import { demoRoom, isDemoCode, isRoomCode, joinRoom, normalizeCode, readRoom, roomStore } from "@/lib/rooms";
 import { parseMember } from "@/lib/taste";
 import { bodyOf, CACHE, fail, ok } from "../../respond";
 import { BAD_PLAYLIST, notFound, unavailable } from "../rooms";
@@ -6,9 +6,10 @@ import { BAD_PLAYLIST, notFound, unavailable } from "../rooms";
 type Context = { params: Promise<{ code: string }> };
 
 // GET /api/rooms/ABC234 → { room: { host, guest } }. The code is the key: anyone holding it can
-// read both playlists. Codes are read loosely ("abc-234" works).
+// read both playlists. Codes are read loosely ("abc-234" works). The demo code needs no storage.
 export async function GET(_request: Request, { params }: Context) {
   const code = normalizeCode((await params).code);
+  if (isDemoCode(code)) return ok({ room: demoRoom() }, CACHE.never);
   const store = roomStore();
   if (!store) return unavailable();
   if (!isRoomCode(code)) return notFound();
@@ -21,9 +22,14 @@ export async function GET(_request: Request, { params }: Context) {
   }
 }
 
-// POST /api/rooms/ABC234 { name, songs } → { room } with the friend added. One friend per room.
+// POST /api/rooms/ABC234 { name, songs } → { room } with the friend added. One friend per room,
+// except in the demo room, which everyone joins on their own and which keeps nothing.
 export async function POST(request: Request, { params }: Context) {
   const code = normalizeCode((await params).code);
+  if (isDemoCode(code)) {
+    const guest = parseMember(await bodyOf(request));
+    return guest ? ok({ room: demoRoom(guest) }, CACHE.never) : fail(400, BAD_PLAYLIST);
+  }
   const store = roomStore();
   if (!store) return unavailable();
   if (!isRoomCode(code)) return notFound();
