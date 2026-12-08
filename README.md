@@ -76,6 +76,43 @@ labelled as made up where it shows:
 - **Around You**: opens on UW–Madison's sample chart (48 made-up members, with the week's moves), and
   the United States has one too (see the table above).
 
+## What works
+
+- **Compare 2 Artists:** the producers, songwriters, featured artists, mixers and players both
+  artists have worked with (MusicBrainz, plus Discogs and Genius), shared genres, and side-by-side
+  albums, awards, labels and listener counts (Wikipedia, Wikidata, ListenBrainz, Last.fm).
+- **Compare 2 Songs:** shared credits, plus sound and lyrics analysis from the `song_compare` service.
+- **Connection Web and Friends:** similar artists and songs mapped from an artist, a song or a
+  playlist, and two playlists on one map joined by a short code.
+- **Discover:** Library imports (Spotify, YouTube Music, Apple Music, Last.fm, ListenBrainz, Deezer,
+  playlist files), Six Degrees, Stories, Ask, Games and Around You.
+- **Accounts:** Google sign-in keeps games, Top 5 and services the same across browsers.
+- Every feature runs without API keys; keys only add sources. Tests cover 100% of the code.
+
+## Known limits
+
+- **Credit scans are capped.** Each artist's scan reads up to 25 studio albums in 20 seconds, so
+  big catalogues can come back partial ("Scan more albums" continues it).
+- **People are matched across sources by name,** so one person can show up twice
+  ("Mark Stent" and "Mark “Spike” Stent").
+- **Sources can be thin or wrong.** Wikidata is community-edited, Discogs has few credits for
+  recent digital albums, and Discover's catalog is a fixed sample, so a missing credit doesn't
+  mean two artists never worked together.
+- **Spotify sign-in works for five people at most** (development mode); everyone else imports
+  Spotify's data file. Apple Music has no sign-in.
+- **No Content Security Policy yet.**
+
+See `docs/alpha-readiness.md` for the full list.
+
+## Next steps
+
+- Scan an artist's whole catalogue in the background instead of stopping at 25 albums.
+- Match people across sources by their linked ids (MusicBrainz, Discogs, Genius) rather than by
+  name, so the same person isn't counted twice.
+- Apply for Spotify's extended quota so anyone can connect Spotify directly.
+- Add a Content Security Policy.
+- Run more user interviews on the alpha to decide which Discover features to keep.
+
 ## Share it (deploy to Vercel)
 
 The app needs a server (its API routes call MusicBrainz), so share it by deploying it. Vercel's
