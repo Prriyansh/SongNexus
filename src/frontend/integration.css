@@ -195,3 +195,6 @@ a.source-chip:hover { color: #fff; border-color: #c96c7b; }
 .setup-actions .secondary-button { margin-right: auto; }
 .setup-actions .primary-button:disabled { opacity: .45; cursor: not-allowed; }
 .share-modal .taste-setup .input-search input { border: 0; padding: 0; margin: 0; background: transparent; }
+/* The demo code and demo listener hints: sample data, said quietly. */
+.taste-box p.taste-demo-note { color: #9f9aaa; }
+.share-modal .friend-demo-note { font-size: 11px; color: #978a96; margin: 0 0 16px; }

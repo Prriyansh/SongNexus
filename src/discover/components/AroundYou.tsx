@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { communities, community, joinCommunity, leaveCommunity, type CommunityView } from "../api";
+import { communities, community, joinCommunity, leaveCommunity, type CommunityView, type SampleCommunity } from "../api";
 import { topIn, TOP_KEY } from "../lib/account-data";
 import { aroundHref } from "../lib/places";
 import { favouritesIn, PROFILE_KEY } from "../lib/stored";
@@ -16,7 +16,14 @@ import { useStored } from "./useStored";
 /** Up to this many of your artists are shared with a community. */
 export const SHARED = 25;
 
-type Overview = { joined: CommunityView[]; campus: string | null; signedIn: boolean };
+type Overview = {
+  joined: CommunityView[];
+  campus: string | null;
+  signedIn: boolean;
+  samples?: SampleCommunity[];
+  /** False when the server keeps nothing, so no one can join: only the sample charts. */
+  joinable?: boolean;
+};
 
 function Chart({ view }: { view: CommunityView }) {
   if (view.needed > 0)
@@ -89,6 +96,11 @@ function Card({ view, signedIn, waiting, share, leave }: CardProps) {
           <p>
             {view.kind === "campus" ? "Campus" : "Country"} · {plural(view.members, "member")}, {view.sharing} sharing
           </p>
+          {view.samples > 0 && (
+            <p className="dx-hint">
+              Sample data: {plural(view.samples, "member")} made up for the demo, not real people.
+            </p>
+          )}
         </div>
         <div className="dx-story-actions">
           {signedIn && (
@@ -190,7 +202,26 @@ export default function AroundYou({ looking, countries }: { looking: string | nu
         </>
       )}
       {!overview && !problem && <Skeleton panels={1} />}
-      {overview && !overview.signedIn && (
+      {overview?.samples?.length ? (
+        <Section title="Sample communities" note="Made-up members, so there is something to look at before real people join.">
+          <ul className="dx-plain">
+            {overview.samples.map((s) => (
+              <li key={s.id}>
+                <Link href={aroundHref(s.id)} prefetch={false}>
+                  {s.name}
+                </Link>{" "}
+                ({s.kind === "campus" ? "campus" : "country"})
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
+      {overview?.joinable === false && (
+        <p className="dx-panel dx-hint">
+          Joining isn’t open on this server yet, so the charts here come only from the made-up sample members.
+        </p>
+      )}
+      {overview && !overview.signedIn && overview.joinable !== false && (
         <p className="dx-panel dx-hint">
           <Link href="/discover/you" prefetch={false}>
             Sign in on You

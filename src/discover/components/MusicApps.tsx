@@ -3,6 +3,7 @@
 import { Check, ExternalLink, Headphones, X } from "lucide-react";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { isAppId, MUSIC_APPS, WAY_NAMES, type AppId, type MusicApp } from "../lib/music-apps";
+import { SAMPLE_FILES } from "../lib/sample-imports";
 import BrandMark from "./BrandMark";
 import ImportDrop from "./ImportDrop";
 
@@ -104,7 +105,7 @@ export function FileSteps({ app }: { app: MusicApp }) {
         ))}
       </ol>
       {app.wait && <p className="dx-hint">{app.wait}</p>}
-      <ImportDrop name={app.id === "others" ? "playlist" : app.name} />
+      <ImportDrop name={app.id === "others" ? "playlist" : app.name} sample={SAMPLE_FILES[app.id]} />
     </div>
   );
 }

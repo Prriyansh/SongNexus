@@ -3,7 +3,7 @@
 // artist is matched to the catalog by MusicBrainz ID, or else by its exact name. Server only.
 import type { Catalog } from "./catalog";
 import { normalize, searchCatalog } from "./search";
-import type { Service } from "./services";
+import { isDemoUser, type Service } from "./services";
 import type { ArtistRef } from "./types";
 import { artistRef } from "./words";
 
@@ -84,7 +84,30 @@ async function deezer(user: string, fetchImpl: Fetch): Promise<Heard[]> {
   return list(field(body, "data")).map((a) => ({ name: text(a.name), mbid: null, plays: null }));
 }
 
-export function heardFrom(service: Service, user: string, env: Record<string, string | undefined>, fetchImpl: Fetch): Promise<Heard[]> {
+/** The demo listener's most played artists (`DEMO_USER`): made up, with catalog IDs and play counts. */
+export const DEMO_HEARD: Heard[] = (
+  [
+    ["Taylor Swift", "20244d07-534f-4eff-b4d4-930878889970", 1284],
+    ["SZA", "272989c8-5535-492d-a25c-9f58803e027f", 963],
+    ["Olivia Rodrigo", "6925db17-f35e-42f3-a4eb-84ee6bf5d4b0", 871],
+    ["Sabrina Carpenter", "1882fe91-cdd9-49c9-9956-8e06a3810bd4", 744],
+    ["Phoebe Bridgers", "96855c21-b832-4366-ba12-0d2330c36a86", 612],
+    ["Frank Ocean", "e520459c-dff4-491d-a6e4-c97be35e0044", 559],
+    ["Billie Eilish", "f4abc0b5-3f7a-4eff-8f78-ac078dbce533", 498],
+    ["Noah Kahan", "a2a3f910-b188-43e7-81d0-f1ac2a2f3e12", 455],
+    ["Chappell Roan", "56a55378-f155-48de-80a5-d80104221267", 402],
+    ["Bon Iver", "437a0e49-c6ae-42f6-a6c1-84f25ed366bc", 377],
+    ["Harry Styles", "7eb1ce54-a355-41f9-8d68-e018b096d427", 341],
+    ["Lana Del Rey", "b7539c32-53e7-4908-bda3-81449c367da6", 316],
+    ["Dua Lipa", "6f1a58bf-9b1b-49cf-a44a-6cefad7ae04f", 288],
+    ["Tame Impala", "63aa26c3-d59b-4da4-84ac-716b54f1ef4d", 251],
+    ["Kendrick Lamar", "381086ea-f511-4aba-bdf9-71c753dc5077", 230],
+    ["Fleetwood Mac", "bd13909f-1c29-4c27-a874-d4aaf27c5b1a", 197],
+  ] as const
+).map(([name, mbid, plays]) => ({ name, mbid, plays }));
+
+export async function heardFrom(service: Service, user: string, env: Record<string, string | undefined>, fetchImpl: Fetch): Promise<Heard[]> {
+  if (isDemoUser(service, user)) return DEMO_HEARD;
   if (service === "listenbrainz") return listenBrainz(user, fetchImpl);
   if (service === "lastfm") return lastFm(user, env.LASTFM_API_KEY?.trim() || null, fetchImpl);
   return deezer(user, fetchImpl);

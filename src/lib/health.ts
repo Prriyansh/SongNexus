@@ -3,6 +3,7 @@
 import { aiEnabled } from "@/discover/lib/ai-ask";
 import { authConfig } from "@/discover/lib/auth";
 import { musicConfig } from "@/discover/lib/music-apps";
+import { samplesOn } from "@/discover/lib/samples";
 import { graph } from "@/discover/lib/server";
 import { store } from "@/discover/lib/store";
 import { songCompareUrl } from "./sound";
@@ -39,6 +40,8 @@ export function healthOf(env: Env) {
     environment: env.VERCEL_ENV ?? env.NODE_ENV ?? null,
     catalog: { artists: c.artists.length, songs: c.songs.length },
     storage,
+    // Around You's sample communities: made-up members for a demo (off with AROUND_YOU_SAMPLES=0), not a feature.
+    samples: samplesOn(env),
     features: {
       leaderboards: storage !== "none",
       accounts: accounts && storage !== "none",

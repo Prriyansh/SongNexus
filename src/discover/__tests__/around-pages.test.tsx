@@ -24,4 +24,16 @@ describe("Around You", () => {
       expect(text).toContain("Sweden");
     }
   });
+
+  it("opens on UW–Madison's sample chart while samples are on, and on nothing in particular when they're off", async () => {
+    // A chart named, or the first sample, waits for its chart beside the overview: two loading panels.
+    const loading = async () => (await renderPage(AroundPage(query()))).match(/role="status"/g)!.length;
+    expect(await loading()).toBe(1);
+    vi.stubEnv("AROUND_YOU_SAMPLES", "");
+    try {
+      expect(await loading()).toBe(2);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });

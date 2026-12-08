@@ -12,6 +12,7 @@ import Library, { together } from "../components/Library";
 import { leave } from "../components/SpotifyPanel";
 import { readExports, type Tally } from "../lib/imports";
 import { importsIn, IMPORTS_KEY, type Imported } from "../lib/music-apps";
+import { SAMPLE_KIND } from "../lib/sample-imports";
 import { connectedIn, SERVICES_KEY } from "../lib/services";
 import { SPOTIFY_FLOW_KEY, SPOTIFY_TOKENS_KEY, tokensIn } from "../lib/spotify";
 import type { ArtistRef } from "../lib/types";
@@ -197,6 +198,22 @@ describe("importing a file", () => {
     expect(text()).toContain("13 artists from 1 source; 2 in this catalog.");
     await click(button("Remove"));
     expect(importsIn(localStorage.getItem(IMPORTS_KEY))).toEqual([]);
+  });
+
+  it("imports a sample YouTube Music file in one click, through the same reading, and says it's made up", async () => {
+    vi.mocked(readExports).mockResolvedValue(tally([["Adele", 9, 0], ["Drake", 4, 0]], { app: "youtube-music", kinds: ["play history"] }));
+    await render(<Library />);
+    await click(card("Spotify"));
+    expect(text()).not.toContain("Use a sample");
+    await click(card("YouTube Music"));
+    await click(button("Use a sample YouTube Music file"));
+    await flush();
+    const [[picked]] = vi.mocked(readExports).mock.calls[0];
+    expect(picked.name).toBe("watch-history.json");
+    expect(find(".dx-drop [role=status]").textContent).toBe("Added the sample’s 2 artists, 2 of them in this catalog.");
+    const [kept] = importsIn(localStorage.getItem(IMPORTS_KEY));
+    expect(kept).toMatchObject({ app: "youtube-music", kinds: ["play history", SAMPLE_KIND] });
+    expect(find("[aria-label='YouTube Music import']").textContent).toContain(`YouTube Music · play history, ${SAMPLE_KIND}`);
   });
 
   it("takes dropped files, and says when they hold no listening or can't be read", async () => {

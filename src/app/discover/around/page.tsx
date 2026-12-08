@@ -4,6 +4,7 @@ import { Skeleton } from "@/discover/components/parts";
 import { pageMetadata } from "@/discover/lib/metadata";
 import { COUNTRIES } from "@/discover/lib/places";
 import { oneOf } from "@/discover/lib/query";
+import { firstSample } from "@/discover/lib/samples";
 
 export const metadata = pageMetadata(
   "Around You",
@@ -12,7 +13,8 @@ export const metadata = pageMetadata(
 );
 
 async function Content({ searchParams }: Pick<PageProps<"/discover/around">, "searchParams">) {
-  const looking = oneOf(await searchParams, "c") || null;
+  // Without one in the address, UW–Madison's sample chart, so there is always something to see.
+  const looking = oneOf(await searchParams, "c") || firstSample();
   return <AroundYou key={looking} looking={looking} countries={COUNTRIES} />;
 }
 

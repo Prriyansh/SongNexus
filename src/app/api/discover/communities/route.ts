@@ -2,18 +2,21 @@ import { authConfig, sessionOf } from "@/discover/lib/auth";
 import { communityOf, join, leave, MAX_SHARED, memberships, viewOf } from "@/discover/lib/communities";
 import { dayNumber } from "@/discover/lib/days";
 import { LIMITS, tooMany } from "@/discover/lib/limits";
+import { sampleIds } from "@/discover/lib/samples";
 import { graph } from "@/discover/lib/server";
-import { store } from "@/discover/lib/store";
+import { memoryStore, store } from "@/discover/lib/store";
 import { outlived } from "@/discover/lib/accounts";
 import { accountGone, ready, refuse, reply, signedOut } from "../account/shared";
 import { bodyOf } from "../games/request";
 
 // A community's chart, open to anyone: ?id=campus:wisc.edu or ?id=country:US. Without an ID, the
-// communities the signed-in person belongs to, and the campus their account could join.
+// communities the signed-in person belongs to, the campus their account could join, and the sample
+// communities made up for a demo (on unless AROUND_YOU_SAMPLES=0). Without storage nobody can join, so
+// the charts are worked out afresh on each request from the sample members alone, and nothing is kept.
 export async function GET(request: Request) {
-  const kept = store();
-  if (!kept) return refuse(503, "Around You isn’t set up on this server.");
-  const session = authConfig() ? sessionOf(request) : null;
+  const stored = store();
+  const kept = stored ?? memoryStore();
+  const session = stored && authConfig() ? sessionOf(request) : null;
   // A session that outlived its account is signed out, as the account route does.
   const gone = session !== null && (await outlived(kept, session));
   const person = gone ? null : (session?.person ?? null);
@@ -23,7 +26,8 @@ export async function GET(request: Request) {
     // A membership a later deploy no longer knows (a country renamed away, say) is left out.
     const joined = (person ? await memberships(kept, person.sub) : []).map(communityOf).filter((c) => c !== null);
     const views = await Promise.all(joined.map((c) => viewOf(graph(), kept, c, day, person!.sub)));
-    const overview = { joined: views, campus: person?.domain ? `campus:${person.domain}` : null, signedIn: person !== null };
+    const samples = sampleIds().map((s) => communityOf(s)!);
+    const overview = { joined: views, campus: person?.domain ? `campus:${person.domain}` : null, signedIn: person !== null, samples, joinable: stored !== null };
     return gone ? signedOut(overview) : reply(overview);
   }
   const community = communityOf(id);

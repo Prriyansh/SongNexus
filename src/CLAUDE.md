@@ -14,8 +14,8 @@
 
 Each area keeps its tests in its own `__tests__/` folder.
 
-Dependency direction: `app/api` → `lib`; `frontend` → `lib/types.ts` (types and pure helpers
-only, plus `import type` from `lib/sound.ts`). The frontend must never import `lib/musicbrainz.ts`,
+Dependency direction: `app/api` → `lib`; `frontend` → `lib/types.ts` and `lib/demo.ts` (types,
+pure helpers and the demo samples only, plus `import type` from `lib/sound.ts`). The frontend must never import `lib/musicbrainz.ts`,
 `lib/top-track.ts` or runtime code from `lib/sound.ts`; it talks to
 the server through `frontend/api.ts`.
 

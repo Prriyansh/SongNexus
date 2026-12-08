@@ -1,8 +1,11 @@
 // Around You: what a campus or a country listens to, from signed-in people who choose to share their
 // artists. A campus is a Google Workspace domain, so only its own people can join; anyone can join a
 // country. A chart stays locked until enough members share, and lists only artists several members
-// named, so no one's taste can be picked out. Daily snapshots make the weekly recap. Server only.
+// named, so no one's taste can be picked out. Daily snapshots make the weekly recap. Unless
+// AROUND_YOU_SAMPLES=0, a few communities add made-up members (`samples.ts`) and say so. Server only.
+import type { Catalog } from "./catalog";
 import type { Graph } from "./graph";
+import { sampleOf, type SampleLists } from "./samples";
 import type { Store } from "./store";
 import type { ArtistRef } from "./types";
 import { artistRef, countryName } from "./words";
@@ -69,6 +72,8 @@ export type Moved = { artist: ArtistRef; from: number; to: number };
 export type Recap = { rose: Moved[]; fell: Moved[]; entered: ArtistRef[]; left: ArtistRef[] };
 export type View = Community & {
   members: number;
+  /** How many of the members are made up for a demo (0 for a real community). */
+  samples: number;
   sharing: number;
   /** How many more members must share before the chart opens; 0 once it has. */
   needed: number;
@@ -77,15 +82,12 @@ export type View = Community & {
   joined: boolean;
 };
 
-/** Artists in chart order: most members first, then most listened to. */
-async function rank(g: Graph, store: Store, id: string): Promise<{ members: number; sharing: number; rows: [number, number][] }> {
-  const c = g.catalog;
-  const members = await store.top(membersKey(id), MAX_MEMBERS);
-  const shared = await Promise.all(members.map(([sub]) => store.get(sharedKey(id, sub))));
+/** Artists in chart order from each member's list: most members first, then most listened to. */
+function tally(c: Catalog, lists: string[][]): { sharing: number; rows: [at: number, members: number][] } {
   const counts = new Map<number, number>();
   let sharing = 0;
-  for (const list of shared) {
-    const artists = new Set(((JSON.parse(list ?? "[]") as string[]).map((a) => c.artistAt.get(a)).filter((a) => a !== undefined)));
+  for (const list of lists) {
+    const artists = new Set(list.map((a) => c.artistAt.get(a)).filter((a) => a !== undefined));
     if (artists.size) sharing++;
     for (const artist of artists) counts.set(artist, (counts.get(artist) ?? 0) + 1);
   }
@@ -93,7 +95,14 @@ async function rank(g: Graph, store: Store, id: string): Promise<{ members: numb
     .filter(([, n]) => n >= MIN_NAMES)
     .sort(([x, p], [y, q]) => q - p || (c.artists[y].listeners ?? 0) - (c.artists[x].listeners ?? 0) || x - y)
     .slice(0, CHART);
-  return { members: members.length, sharing, rows };
+  return { sharing, rows };
+}
+
+/** What each real member of a community shares. */
+async function sharedLists(store: Store, id: string): Promise<string[][]> {
+  const members = await store.top(membersKey(id), MAX_MEMBERS);
+  const shared = await Promise.all(members.map(([sub]) => store.get(sharedKey(id, sub))));
+  return shared.map((list) => JSON.parse(list ?? "[]") as string[]);
 }
 
 /** What moved between an earlier chart and this one (artist IDs in order). */
@@ -111,16 +120,30 @@ export function recapOf(g: Graph, before: string[], now: string[]): Recap {
   };
 }
 
-/** A community's chart for a day, saving the day's snapshot and recapping the week once it's open. */
-export async function viewOf(g: Graph, store: Store, community: Community, day: number, sub: string | null): Promise<View> {
-  const { members, sharing, rows } = await rank(g, store, community.id);
+/**
+ * A community's chart for a day, saving the day's snapshot and recapping the week once it's open. A
+ * sample community counts its made-up members too, and recaps from their lists a week ago.
+ */
+export async function viewOf(
+  g: Graph,
+  store: Store,
+  community: Community,
+  day: number,
+  sub: string | null,
+  sample: SampleLists | null = sampleOf(community.id),
+): Promise<View> {
+  const real = await sharedLists(store, community.id);
+  const made = sample?.now ?? [];
+  const { sharing, rows } = tally(g.catalog, [...real, ...made]);
   const needed = Math.max(0, MIN_MEMBERS - sharing);
   const joined = sub !== null && (await store.place(membersKey(community.id), sub)) !== null;
-  const base = { ...community, members, sharing, needed, joined };
+  const base = { ...community, members: real.length + made.length, samples: made.length, sharing, needed, joined };
   if (needed > 0) return { ...base, chart: [], recap: null };
-  const ids = rows.map(([at]) => g.catalog.artists[at].id);
+  const idsOf = (chart: [number, number][]) => chart.map(([at]) => g.catalog.artists[at].id);
+  const ids = idsOf(rows);
   await store.setNew(snapshotKey(community.id, day), JSON.stringify(ids), TTL);
-  let recap: Recap | null = null;
+  // A sample community's week ago: its real members' lists as they are, its made-up members' then.
+  let recap: Recap | null = sample ? recapOf(g, idsOf(tally(g.catalog, [...real, ...sample.before]).rows), ids) : null;
   for (let back = WEEK; back < 2 * WEEK && !recap; back++) {
     const earlier = await store.get(snapshotKey(community.id, day - back));
     if (earlier) recap = recapOf(g, JSON.parse(earlier) as string[], ids);

@@ -50,6 +50,7 @@ import * as roomsRoute from "../api/rooms/route";
 import * as similarRoute from "../api/similar/route";
 import * as tasteRoute from "../api/taste/route";
 import * as topTrackRoute from "../api/top-track/route";
+import { DEMO_FRIEND, DEMO_ROOM_CODE } from "@/lib/demo";
 import { memoryStore, type RoomStore } from "@/lib/rooms";
 
 const A = "aa000000-0000-4000-8000-000000000001";
@@ -347,6 +348,20 @@ describe("rooms", () => {
     ]) {
       expect(result).toMatchObject({ status: 503, body: { unavailable: true } });
     }
+  });
+
+  it("keep a demo room with a sample friend, open to everyone, without storage", async () => {
+    lib.store.current = null;
+    const room = await read("demo42");
+    expect(room).toMatchObject({ status: 200, body: { room: { host: { name: DEMO_FRIEND.name }, guest: null } }, cache: "no-store" });
+    expect(room.body.room.host.songs).toHaveLength(DEMO_FRIEND.songs.length);
+    for (const name of ["Ana", "Bo"])
+      expect(await post(roomRoute.POST, { ...SONGS, name }, DEMO_ROOM_CODE)).toMatchObject({
+        status: 200,
+        body: { room: { host: { name: "Sam" }, guest: { name } } },
+      });
+    expect((await read(DEMO_ROOM_CODE)).body.room.guest).toBeNull();
+    expect((await post(roomRoute.POST, {}, DEMO_ROOM_CODE)).status).toBe(400);
   });
 
   it("are retryable when the store fails, and log it", async () => {

@@ -34,6 +34,13 @@ const USER: Record<Service, RegExp> = {
 };
 export const isUser = (service: Service, user: string) => USER[service].test(user);
 
+/**
+ * A made-up listener for demos: ListenBrainz and Last.fm answer for this username from sample
+ * listening (`DEMO_HEARD`) instead of asking the service, so Library works with no keys or account.
+ */
+export const DEMO_USER = "demo-listener";
+export const isDemoUser = (service: Service, user: string) => service !== "deezer" && user.toLowerCase() === DEMO_USER;
+
 export const SERVICES_KEY = "song-nexus-services";
 export const MAX_CONNECTED = 6;
 export type Connected = { service: Service; user: string };

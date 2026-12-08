@@ -18,6 +18,7 @@ Everything runs without any of these; each turns something on.
 | `YOUTUBE_CONNECT=1`, with `GOOGLE_CLIENT_ID` | "Connect YouTube" in Library: liked music (see below) | YouTube Music comes in by a Takeout only |
 | `GENIUS_ACCESS_TOKEN`, `DISCOGS_TOKEN` | More credits in Explore | Genius is skipped; Discogs runs slower |
 | `SONG_COMPARE_URL` | Sound and lyrics in song comparisons (the `song_compare` project's URL) | Song comparisons say sound and lyrics are unavailable |
+| `AROUND_YOU_SAMPLES=0` | Turns off the made-up members in two sample communities (UW–Madison and the United States), labelled as such, which are on by default so Around You has charts to demo, even without Redis | Only real members; charts open at 5 |
 
 For sign-in, the Google OAuth client's **Authorized JavaScript origins** must include the deployment's
 URL (and `http://localhost:3000` for local use). Never set `SONG_NEXUS_MEMORY_STORE` in Vercel: it

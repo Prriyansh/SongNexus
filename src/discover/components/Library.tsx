@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { nexus, type Nexus } from "../api";
 import { topIn, TOP_KEY } from "../lib/account-data";
 import { appOf, IMPORT_APPS, importsIn, IMPORTS_KEY, type AppId, type Imported, type MusicConfig } from "../lib/music-apps";
-import { connectedIn, isUser, MAX_CONNECTED, SERVICE_INFO, SERVICES_KEY, type Connected, type Service } from "../lib/services";
+import { connectedIn, DEMO_USER, isDemoUser, isUser, MAX_CONNECTED, SERVICE_INFO, SERVICES_KEY, type Connected, type Service } from "../lib/services";
 import { favouritesIn, PROFILE_KEY, readStored, writeStored, type Visit } from "../lib/stored";
 import type { ArtistRef } from "../lib/types";
 import BrandMark from "./BrandMark";
@@ -29,8 +29,8 @@ function UsernameForm({ service, connected }: { service: Service; connected: Con
   const info = SERVICE_INFO[service];
   const [user, setUser] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
-  const add = () => {
-    const name = user.trim();
+  const add = (typed = user) => {
+    const name = typed.trim();
     if (!isUser(service, name)) return setProblem(`That isn’t a ${info.name} username.`);
     if (connected.length >= MAX_CONNECTED) return setProblem(`You can connect up to ${MAX_CONNECTED}.`);
     setProblem(null);
@@ -59,6 +59,15 @@ function UsernameForm({ service, connected }: { service: Service; connected: Con
       <p className="dx-hint" role={problem ? "alert" : undefined}>
         {problem ?? `${info.hint} Read from the public profile; only the username is kept, in this browser.`}
       </p>
+      {isDemoUser(service, DEMO_USER) && (
+        <p className="dx-hint">
+          Trying it out?{" "}
+          <button type="button" className="dx-text-button" onClick={() => add(DEMO_USER)}>
+            Connect the demo listener ({DEMO_USER})
+          </button>
+          , a made-up listener with sample plays.
+        </p>
+      )}
     </form>
   );
 }
@@ -68,6 +77,7 @@ function Listening({ connected, heard }: { connected: Connected; heard: Heard | 
   const disconnect = () =>
     writeStored(SERVICES_KEY, connectedIn(readStored(SERVICES_KEY)).filter((c) => keyOf(c) !== keyOf(connected)));
   const artists = heard && "artists" in heard ? heard.artists : null;
+  const demo = isDemoUser(connected.service, connected.user);
   const found = artists?.filter((a) => a.artist).length ?? 0;
   return (
     <section className="dx-feed" aria-label={`${info.name}: ${connected.user}`}>
@@ -77,10 +87,15 @@ function Listening({ connected, heard }: { connected: Connected; heard: Heard | 
           <div>
             <h3>
               {info.name} ·{" "}
-              <a href={info.profile(connected.user)} target="_blank" rel="noreferrer">
-                {connected.user} <ExternalLink size={14} aria-hidden="true" />
-              </a>
+              {demo ? (
+                connected.user
+              ) : (
+                <a href={info.profile(connected.user)} target="_blank" rel="noreferrer">
+                  {connected.user} <ExternalLink size={14} aria-hidden="true" />
+                </a>
+              )}
             </h3>
+            {demo && <p>Sample listening, made up for the demo, not a real profile.</p>}
             {artists && (
               <p>
                 {plural(found, "artist")} of {artists.length} in this catalog.

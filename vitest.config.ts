@@ -9,6 +9,8 @@ export default defineConfig({
     // Some tests render the whole app in jsdom; beside the rest of the suite on a laptop, one can
     // take several seconds, past the 5 s default.
     testTimeout: 20_000,
+    // Around You's made-up sample members are on by default; tests turn them on where they test them.
+    env: { AROUND_YOU_SAMPLES: "0" },
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],
