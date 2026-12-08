@@ -251,9 +251,10 @@ test.describe("the rest of Song Nexus", () => {
     await expect(page).toHaveURL("/discover/connections");
     await expect(page.locator(".topbar-left strong")).toHaveText("Collaborators");
     await openMenu(page, isMobile);
+    // For now (the class presentation) Friends opens Sam's sample Friend paths.
     await nav.getByRole("link", { name: "Friends", exact: true }).click();
-    await expect(page).toHaveURL("/friends");
-    await expect(page.locator(".topbar-left strong")).toHaveText("Friends");
+    await expect(page).toHaveURL(/\/discover\/friends\?with=.+&name=Sam$/);
+    await expect(page.locator(".topbar-left strong")).toHaveText("Friend paths");
     await page.goBack();
     await expect(page).toHaveURL("/discover/connections");
   });

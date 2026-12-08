@@ -52,6 +52,12 @@ export function friendHref(ids: string[], name: string): string {
   return `${FRIEND_PATHS_HREF}?${params}`;
 }
 
+/**
+ * Where the sidebars' Friends link goes for now (the class presentation): Sam's sample Friend paths.
+ * The playlist rooms are still at /friends, and the tour still opens them.
+ */
+export const FRIENDS_LINK_HREF = friendHref(DEMO_FRIEND_ARTISTS, DEMO_FRIEND_NAME);
+
 /** `opened` are the artists whose connections were opened after the starting one, in order. */
 export function connectionsHref(
   artist: string,

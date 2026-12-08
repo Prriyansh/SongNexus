@@ -4,6 +4,7 @@
 // The fake API and the helpers are in app-harness.tsx.
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FRIENDS_LINK_HREF } from '@/discover/lib/links';
 import { button, buttons, called, click, fetchMock, render, samplePlaylist, settle, stored, text, type, unmountApp, vampireSong, webPan, world } from './app-harness';
 import {
   EXPECTATIONS, killBill, OLIVIA, oliviaDetails, OPHELIA, opheliaDetails, PATIENT_ZERO, PHOEBE, phoebe, PUNISHER, SOUR_ART, TAYLOR,
@@ -260,19 +261,20 @@ describe('the app frame', () => {
     expect(document.querySelector('.topbar strong')!.textContent).toBe('Compare');
     expect(document.querySelector('h1')!.textContent).toBe('Compare');
     expect(document.querySelector('[aria-current="page"]')!.getAttribute('aria-label')).toBe('Compare');
-    await click(button('Friends'));
+    await unmountApp();
+    await render('/friends');
     expect(document.querySelector('.topbar strong')!.textContent).toBe('Friends');
-    expect(window.location.pathname).toBe('/friends');
+    expect(document.querySelector('[aria-current="page"]')!.getAttribute('aria-label')).toBe('Friends');
     expect(document.querySelector('footer')).toBeNull();
   });
 
   it('keeps the open comparison when going back to a page without one', async () => {
     await render('/compare/songs');
-    await click(button('Friends'));
+    await click(button('Connection Web'));
     await click(button('About Me'));
     await act(async () => { window.history.back(); await new Promise(r => setTimeout(r, 30)); });
     await settle();
-    expect(window.location.pathname).toBe('/friends');
+    expect(window.location.pathname).toBe('/connections');
     await click(button('Compare'));
     expect(window.location.pathname).toBe('/compare/songs');
   });
@@ -479,7 +481,8 @@ describe('Friends', () => {
     await click(button('Songs'));
     await type(document.querySelector<HTMLInputElement>('input[aria-label="Search music"]')!, 'vampire');
     await click(document.querySelector('.catalog-card')!);
-    await click(button('Friends'));
+    await unmountApp();
+    await render('/friends');
     const input = document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Paste a playlist"]')!;
     expect(input.value).toBe('');
     expect(button('Use pasted songs').disabled).toBe(true);
@@ -512,10 +515,13 @@ describe('Friends', () => {
     expect(JSON.parse(String(request[1].body))).toEqual({ name: '', songs: [{ title: 'My song - Live', artist: 'My artist' }, { title: 'Another song', artist: 'Another artist' }] });
   });
 
-  it('is its own page in the sidebar', async () => {
+  it('is linked from the sidebar as Sam’s sample Friend paths, for the presentation', async () => {
     await render('/connections');
-    await click(button('Friends'));
-    expect(window.location.pathname).toBe('/friends');
+    const link = document.querySelector<HTMLAnchorElement>('nav[aria-label="Main navigation"] a[aria-label="Friends"]')!;
+    expect(link.getAttribute('href')).toBe(FRIENDS_LINK_HREF);
+    expect(link.getAttribute('aria-current')).toBeNull();
+    await unmountApp();
+    await render('/friends');
     expect(document.querySelector('.web-page-heading h1')?.textContent).toBe('Friends');
   });
 

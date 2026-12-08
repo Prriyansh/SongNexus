@@ -14,6 +14,7 @@ import EntitySearch from "../components/EntitySearch";
 import ShareButton from "../components/ShareButton";
 import SixDegreesForm from "../components/SixDegreesForm";
 import Tabs from "../components/Tabs";
+import { FRIENDS_LINK_HREF } from "../lib/links";
 import { DEFAULT_CATEGORIES, type ArtistRef } from "../lib/types";
 import {
   all,
@@ -126,7 +127,8 @@ describe("the frame", () => {
     pathname = "/discover/friends";
     await render(shell);
     const active = find("[aria-current=location]");
-    expect(active.getAttribute("href")).toBe("/friends");
+    expect(active.getAttribute("href")).toBe(FRIENDS_LINK_HREF);
+    expect(active.getAttribute("href")).toContain("name=Sam");
     expect(find(".topbar-left strong").textContent).toBe("Friend paths");
   });
 });

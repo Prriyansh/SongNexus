@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { FRIEND_PATHS_HREF } from "../lib/links";
+import { FRIEND_PATHS_HREF, FRIENDS_LINK_HREF } from "../lib/links";
 import AccountSync from "./AccountSync";
 import { currentLink, SidebarLinks } from "./SidebarLinks";
 import { AppLink } from "./parts";
@@ -29,7 +29,7 @@ const TOUR_EVENT = "song-nexus:tour";
 const APP_LINKS = [
   { href: "/about", label: "About Me", Icon: CircleUserRound },
   { href: "/connections", label: "Connection Web", Icon: Network },
-  { href: "/friends", label: "Friends", Icon: Users },
+  { href: FRIENDS_LINK_HREF, label: "Friends", Icon: Users },
   { href: "/compare/artists", label: "Compare", Icon: GitCompareArrows },
 ];
 
@@ -38,7 +38,7 @@ function NavigationLinks({ pathname = null }: { pathname?: string | null }) {
   return (
     <>
       {APP_LINKS.map(({ href, label, Icon }) => {
-        const active = onFriendPaths && href === "/friends";
+        const active = onFriendPaths && href === FRIENDS_LINK_HREF;
         return (
           <a
             key={href}

@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import { ChevronRight, CircleHelp, CircleUserRound, GitCompareArrows, Menu, Music2, Network, Share2, Users } from 'lucide-react';
 import { SidebarLinks } from '@/discover/components/SidebarLinks';
+import { FRIENDS_LINK_HREF } from '@/discover/lib/links';
 import { useSidebarPlace } from '@/discover/components/useSidebarPlace';
 import type { Route } from '../routing';
 import { TOUR_EVENT } from '../tour';
@@ -37,7 +38,20 @@ export function Sidebar({ page, open, onClose, onNavigate }: SidebarProps) {
         <div className="sidebar-navigation">
           <span className="nav-caption">YOUR WORKSPACE</span>
           <nav aria-label="Main navigation">
-            {PAGES.map(({ page: target, name, icon }) => (
+            {PAGES.map(({ page: target, name, icon }) => target === 'friends' ? (
+              // For now (the class presentation) Friends opens Sam's sample Friend paths, a page load.
+              <a
+                key={target}
+                className={`nav-option ${page === target ? 'active' : ''}`}
+                href={FRIENDS_LINK_HREF}
+                aria-label={name}
+                aria-current={page === target ? 'page' : undefined}
+              >
+                {icon}
+                <span>{name}</span>
+                {page === target && <span className="nav-track" />}
+              </a>
+            ) : (
               <button
                 key={target}
                 className={`nav-option ${page === target ? 'active' : ''}`}
