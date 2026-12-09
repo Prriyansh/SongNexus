@@ -2,8 +2,13 @@
 
 Song Nexus is a music discovery app for listeners aged 15–35. Pick two artists or two songs and it
 shows how they connect: the producers, mixers and featured artists they share, the genres they
-have in common, and the songs that link them. All facts come from
-[MusicBrainz](https://musicbrainz.org) and the [Cover Art Archive](https://coverartarchive.org).
+have in common, and the songs that link them. It also maps similar music from an artist, a song or
+your playlist, and puts your playlist next to a friend's. Credits and facts come from open sources,
+led by [MusicBrainz](https://musicbrainz.org) and the [Cover Art Archive](https://coverartarchive.org);
+similarity comes from what people listen to together ([ListenBrainz](https://listenbrainz.org)).
+
+- **Live app:** <https://songnexus-five.vercel.app>
+- **Repository:** <https://github.com/Prriyansh/SongNexus>
 
 ## Run it locally
 
@@ -76,6 +81,47 @@ labelled as made up where it shows:
 - **Around You**: opens on UW–Madison's sample chart (48 made-up members, with the week's moves), and
   the United States has one too (see the table above).
 
+## How it works
+
+Song Nexus is one Next.js app plus a small Python service:
+
+```
+Browser (React UI)
+   │  fetch /api/...
+   ▼
+Next.js API routes (src/app/api)            ──►  song_compare (Python/Flask): sound & lyrics
+   │                                               for two-song comparisons, via SONG_COMPARE_URL
+   ▼
+Source clients (src/lib)  ── cache + rate limit ──►  MusicBrainz, Cover Art Archive, ListenBrainz,
+                                                     Deezer, Discogs, Wikidata, Wikipedia,
+                                                     Genius and Last.fm (with keys)
+```
+
+1. **The UI** (`src/frontend`, `src/discover`) is React. Each page keeps what's selected in the
+   URL, so any view can be shared or reloaded, and keeps your About Me picks and playlist in the
+   browser.
+2. **API routes** (`src/app/api`) are the only code that calls outside services. Every route checks
+   its input, answers the same way (see `respond.ts`), and tells browsers and the CDN how long the
+   answer may be reused.
+3. **Source clients** (`src/lib`) do the real work:
+   - **Comparisons** read both artists' album credits from MusicBrainz (plus Discogs and Genius)
+     and look for the people who worked with both, such as a shared producer or mixer.
+   - **Connection Web** asks ListenBrainz which artists and songs people play in the same
+     listening sessions, and Deezer for related artists; closer on the map means more similar.
+   - **Friends** builds the same kind of map from two playlists. Rooms (the short codes) are kept in
+     Redis for a week, or in memory during development.
+   - Every outside request goes through one cache and throttle in `src/lib/musicbrainz.ts`: answers
+     are kept 5–30 minutes, an old answer is served for up to a day if a source is down,
+     identical requests in flight are merged, and MusicBrainz is held to about one request a
+     second.
+4. **song_compare** (Ishita's Flask API) compares two songs' Spotify audio features, structure and
+   lyrics (sentiment, themes, meaning) from a prepared catalog of 79,420 songs, and finds songs that
+   sound alike.
+5. **Discover** answers from a fixed catalog file (`src/discover/data/catalog.json`), so it needs no
+   keys or outside calls.
+
+More detail in [docs/architecture.md](docs/architecture.md).
+
 ## What works
 
 - **Compare 2 Artists:** the producers, songwriters, featured artists, mixers and players both
@@ -100,6 +146,20 @@ labelled as made up where it shows:
 - **Spotify sign-in works for five people at most** (development mode); everyone else imports
   Spotify's data file. Apple Music has no sign-in.
 - **No Content Security Policy yet.**
+
+## What doesn't work (yet)
+
+- **On the live app, accounts, the games' leaderboards and Around You are switched off.** They need
+  Redis storage, which the deployment doesn't have yet (`/api/health` lists it). Without it, Friends
+  shares a long link instead of a short code.
+- **The live app has no optional keys set,** so Genius, Last.fm, AI search in Ask, and Spotify and
+  YouTube sign-in are off there. Everything else falls back as the table under *Run it locally*
+  describes.
+- **The first map or comparison is slow.** A new artist can take 10–20 seconds while credits and
+  listening data load. The cache lives in each server's memory, so on Vercel a fresh server starts
+  empty, and the sound service takes a few extra seconds to wake after a quiet spell.
+- **Some pairs have no documented connection.** If two artists share no credits in the albums
+  scanned, the comparison says so rather than guessing.
 
 See `docs/alpha-readiness.md` for the full list.
 
@@ -139,7 +199,8 @@ The song analysis runs as a second Vercel project from the same repository:
 1. In Vercel, **Add New → Project**, import `Prriyansh/SongNexus` again, set **Root Directory**
    to `song_compare` (Vercel detects Flask) and deploy. Note its URL, e.g.
    `https://songnexus-sound.vercel.app`.
-2. In the main Song Nexus project, **Settings → Environment Variables**, add
+2. In the main Song Nexus project, **Settings → Environments → Production → Environment
+   Variables** (older dashboards: **Settings → Environment Variables**), add
    `SONG_COMPARE_URL` with that URL (no trailing slash), then redeploy.
 
 The first comparison after a quiet spell takes a few extra seconds while the service starts.
@@ -149,11 +210,16 @@ The first comparison after a quiet spell takes a few extra seconds while the ser
 ```
 SongNexus/
 ├── src/
-│   ├── app/            Next.js routes: the page at / and the JSON API under /api
+│   ├── app/            Next.js routes: the pages and the JSON API under /api
 │   ├── frontend/       the UI (Helen's design) and its client-side logic
-│   └── lib/            MusicBrainz + Deezer integration (rate limits, caching, mapping)
+│   ├── discover/       Discover: Library, Six Degrees, Stories, Ask, Games, Around You
+│   ├── shared/         pieces both sides use (the dialog, map zoom)
+│   └── lib/            the music sources (MusicBrainz, ListenBrainz, Deezer, Discogs, Genius,
+│                       Wikidata, Last.fm...), with rate limits, caching and mapping
 ├── public/             static files; song-nexus.html is the prototype served at /prototype
 ├── song_compare/       Python API for the sound & lyrics part of song comparisons
+├── e2e/                browser tests of the whole app (Playwright), including the live site
+├── scripts/            builds Discover's catalog file
 ├── docs/
 │   ├── architecture.md data sources, caching, API and frontend details
 │   ├── design/         Helen's design handoff and reference screenshots
@@ -175,13 +241,14 @@ npm run typecheck   # Next route types + tsc
 npm run build       # production build
 ```
 
-CI runs all four on every push to `main` and on pull requests, plus the `song_compare` tests.
+CI runs lint, type checks, the coverage run and the build on every push to `main` and on pull
+requests, plus the `song_compare` tests.
 
 ## Sound & lyrics in song comparisons (song_compare)
 
 Comparing two songs in Compare is mainly Ishita's sound and lyrics analysis: how alike the songs
 are and why, their sound profile, structure (tempo, key, sections), lyrics (mood, themes) and
-songs that sound alike. Song pickers search its library of ~76k songs, so picks have the full
+songs that sound alike. Song pickers search its library of 79,420 songs, so picks have the full
 analysis. MusicBrainz release details and credits follow. The analysis comes from a separate
 Python API in [song_compare/](song_compare/README.md); run it next to the app:
 
